@@ -18,8 +18,9 @@ type ProduceHeader struct {
 type ProduceRequest struct {
 	Topic     string          `json:"topic"`
 	Partition int32           `json:"partition"` // -1 = let Kafka choose
-	Key       string          `json:"key"`
-	Value     string          `json:"value"`
+	Key       string          `json:"key"`       // "" = null key (Kafka's partitioner spreads keyless records)
+	Value     string          `json:"value"`     // "" = zero-length value
+	NullValue bool            `json:"nullValue"` // true = null value (tombstone); Value is ignored
 	Headers   []ProduceHeader `json:"headers"`
 }
 
@@ -39,10 +40,17 @@ func ProduceMessage(ctx context.Context, b profile.Broker, password string, req 
 	}
 	defer client.Close()
 
-	record := &kgo.Record{
-		Topic: req.Topic,
-		Key:   []byte(req.Key),
-		Value: []byte(req.Value),
+	// nil and zero-length are different on the wire: a nil key is "no key" (the
+	// default partitioner spreads such records), a nil value is a tombstone.
+	record := &kgo.Record{Topic: req.Topic}
+	if req.Key != "" {
+		record.Key = []byte(req.Key)
+	}
+	if !req.NullValue {
+		record.Value = []byte(req.Value)
+		if record.Value == nil {
+			record.Value = []byte{}
+		}
 	}
 	if req.Partition >= 0 {
 		record.Partition = req.Partition

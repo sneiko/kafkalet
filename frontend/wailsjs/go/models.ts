@@ -265,6 +265,7 @@ export namespace broker {
 	    partition: number;
 	    key: string;
 	    value: string;
+	    nullValue: boolean;
 	    headers: ProduceHeader[];
 	
 	    static createFrom(source: any = {}) {
@@ -277,6 +278,7 @@ export namespace broker {
 	        this.partition = source["partition"];
 	        this.key = source["key"];
 	        this.value = source["value"];
+	        this.nullValue = source["nullValue"];
 	        this.headers = this.convertValues(source["headers"], ProduceHeader);
 	    }
 	

@@ -34,12 +34,19 @@ function isValidJson(str: string): boolean {
   }
 }
 
-const schema = z.object({
-  key: z.string(),
-  value: z.string().min(1, 'Value is required'),
-  partition: z.number().int().min(-1),
-  headers: z.array(z.object({ key: z.string(), value: z.string() })),
-})
+const schema = z
+  .object({
+    key: z.string(),
+    value: z.string(),
+    tombstone: z.boolean(),
+    partition: z.number().int().min(-1),
+    headers: z.array(z.object({ key: z.string(), value: z.string() })),
+  })
+  .superRefine((data, ctx) => {
+    if (!data.tombstone && data.value.length === 0) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Value is required (or produce a tombstone)', path: ['value'] })
+    }
+  })
 
 type FormData = z.infer<typeof schema>
 
@@ -63,10 +70,11 @@ export function ProduceDialog({ profileId, brokerId, topic, open, onOpenChange }
     formState: { errors, isSubmitting },
   } = useForm<FormData>({
     resolver: zodResolver(schema),
-    defaultValues: { key: '', value: '', partition: -1, headers: [] },
+    defaultValues: { key: '', value: '', tombstone: false, partition: -1, headers: [] },
   })
 
   const watchedValue = useWatch({ control, name: 'value' })
+  const tombstone = useWatch({ control, name: 'tombstone' })
 
   const { fields, append, remove } = useFieldArray({ control, name: 'headers' })
 
@@ -76,8 +84,9 @@ export function ProduceDialog({ profileId, brokerId, topic, open, onOpenChange }
       await ProduceMessage(profileId, brokerId, {
         topic,
         partition: data.partition,
-        key: data.key,
-        value: data.value,
+        key: data.key, // empty = null key
+        value: data.tombstone ? '' : data.value,
+        nullValue: data.tombstone,
         headers: data.headers,
       } as unknown as broker.ProduceRequest)
       reset()
@@ -105,7 +114,7 @@ export function ProduceDialog({ profileId, brokerId, topic, open, onOpenChange }
           <div className="grid grid-cols-3 gap-3">
             <div className="col-span-2 space-y-1">
               <Label htmlFor="key">Key</Label>
-              <Input id="key" placeholder="(empty)" {...register('key')} />
+              <Input id="key" placeholder="(null — no key)" {...register('key')} />
             </div>
             <div className="space-y-1">
               <Label htmlFor="partition">Partition</Label>
@@ -123,27 +132,36 @@ export function ProduceDialog({ profileId, brokerId, topic, open, onOpenChange }
           <div className="space-y-1">
             <div className="flex items-center justify-between">
               <Label htmlFor="value">Value</Label>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="h-5 px-2 text-xs"
-                onClick={() => setValue('value', prettyJson(watchedValue ?? ''))}
-              >
-                Format JSON
-              </Button>
+              <div className="flex items-center gap-3">
+                <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
+                  <input type="checkbox" className="accent-primary" {...register('tombstone')} />
+                  Tombstone (null value)
+                </label>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-5 px-2 text-xs"
+                  disabled={tombstone}
+                  onClick={() => setValue('value', prettyJson(watchedValue ?? ''))}
+                >
+                  Format JSON
+                </Button>
+              </div>
             </div>
             <textarea
               id="value"
               rows={5}
-              className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm font-mono shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring resize-y"
-              placeholder='{"key": "value"}'
+              readOnly={tombstone}
+              aria-disabled={tombstone}
+              className={`w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm font-mono shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring resize-y${tombstone ? ' opacity-50' : ''}`}
+              placeholder={tombstone ? 'null — deletes the key on compacted topics' : '{"key": "value"}'}
               {...register('value')}
             />
             {errors.value && (
               <p className="text-xs text-destructive">{errors.value.message}</p>
             )}
-            {watchedValue && isValidJson(watchedValue) && (
+            {!tombstone && watchedValue && isValidJson(watchedValue) && (
               <pre className="bg-muted/30 rounded p-2 font-mono text-xs overflow-auto max-h-40 whitespace-pre-wrap break-all">
                 <JsonHighlight code={prettyJson(watchedValue)} />
               </pre>

@@ -290,6 +290,10 @@ func (a *App) ExportSettings(includeSecrets bool) error {
 			eb.SchemaRegistry.TLS.ClientCertPath = ""
 			eb.SchemaRegistry.TLS.ClientKeyPath = ""
 			eb.SchemaRegistry.TLS.TruststorePath = ""
+			// Secrets are only ever exported through the dedicated top-level
+			// fields below, and only when includeSecrets is set.
+			eb.TLS.TruststorePassword = ""
+			eb.SchemaRegistry.TLS.TruststorePassword = ""
 			if includeSecrets {
 				eb.SASLPassword, _ = profile.GetPassword(p.ID, b.ID)
 				eb.SchemaRegistryPassword, _ = profile.GetSchemaRegistryPassword(p.ID, b.ID)
@@ -458,6 +462,13 @@ func (a *App) ImportSettings() error {
 		}
 		// Restore passwords to keychain
 		for _, eb := range ep.Brokers {
+			// Exports from older versions carried truststore passwords inside the TLS configs.
+			if eb.TruststorePassword == "" {
+				eb.TruststorePassword = eb.TLS.TruststorePassword
+			}
+			if eb.SchemaRegistryTruststorePassword == "" {
+				eb.SchemaRegistryTruststorePassword = eb.SchemaRegistry.TLS.TruststorePassword
+			}
 			if eb.SchemaRegistryPassword != "" {
 				_ = profile.SaveSchemaRegistryPassword(ep.ID, eb.ID, eb.SchemaRegistryPassword)
 			}
@@ -586,19 +597,66 @@ func (a *App) AddBroker(profileID string, b profile.Broker) (profile.Broker, err
 	if err := copyBrokerCerts(&b); err != nil {
 		return profile.Broker{}, fmt.Errorf("copy certs: %w", err)
 	}
-	return a.profileStore.AddBroker(profileID, b)
+	saved, err := a.profileStore.AddBroker(profileID, b) // store scrubs inline secrets
+	if err != nil {
+		return profile.Broker{}, err
+	}
+	if err := saveInlineTruststorePasswords(profileID, saved.ID, b); err != nil {
+		return saved, err
+	}
+	return saved, nil
 }
 
 func (a *App) UpdateBroker(profileID string, b profile.Broker) error {
 	if err := copyBrokerCerts(&b); err != nil {
 		return fmt.Errorf("copy certs: %w", err)
 	}
-	if err := a.profileStore.UpdateBroker(profileID, b); err != nil {
+	if err := a.profileStore.UpdateBroker(profileID, b); err != nil { // store scrubs inline secrets
 		return err
 	}
-	// Evict cached registry so it gets recreated with updated Schema Registry settings
-	a.evictRegistry(b.ID)
+	if err := saveInlineTruststorePasswords(profileID, b.ID, b); err != nil {
+		return err
+	}
+	// Addresses, TLS, SASL or Schema Registry may have changed: nothing cached
+	// for the old settings may be used again.
+	a.connectionSettingsChanged(profileID, b.ID)
 	return nil
+}
+
+// saveInlineTruststorePasswords stores truststore passwords that arrived inside the
+// broker's TLS configs in the keychain. Empty means "keep the existing one".
+func saveInlineTruststorePasswords(profileID, brokerID string, b profile.Broker) error {
+	if pw := b.TLS.TruststorePassword; pw != "" {
+		if err := profile.SaveTruststorePassword(profileID, brokerID, pw); err != nil {
+			return fmt.Errorf("save truststore password: %w", err)
+		}
+	}
+	if pw := b.SchemaRegistry.TLS.TruststorePassword; pw != "" {
+		if err := profile.SaveSchemaRegistryTruststorePassword(profileID, brokerID, pw); err != nil {
+			return fmt.Errorf("save schema registry truststore password: %w", err)
+		}
+	}
+	return nil
+}
+
+// connectionSettingsChanged drops everything built from a broker's previous
+// connection settings or secrets: pooled admin clients, cached metadata, the
+// Schema Registry client, and a running rate watcher (restarted with the new
+// settings). Running stream sessions keep the connection they were started with.
+func (a *App) connectionSettingsChanged(profileID, brokerID string) {
+	a.pool.EvictBroker(brokerID)
+	a.metaCache.InvalidateBroker(brokerID)
+	a.evictRegistry(brokerID)
+
+	a.rateWatchersMu.Lock()
+	_, watching := a.rateWatchers[brokerID]
+	a.rateWatchersMu.Unlock()
+	if watching {
+		if err := a.StartRateWatcher(profileID, brokerID); err != nil {
+			slog.Warn("restart rate watcher after settings change", "broker", brokerID, "err", err)
+			a.stopRateWatcher(brokerID)
+		}
+	}
 }
 
 func (a *App) DeleteBroker(profileID, brokerID string) error {
@@ -617,23 +675,42 @@ func (a *App) DeleteBroker(profileID, brokerID string) error {
 	return a.profileStore.DeleteBroker(profileID, brokerID)
 }
 
+// The secret setters below are called by the broker form right after
+// AddBroker/UpdateBroker; any client built in between used the old secret.
+
 func (a *App) SetBrokerPassword(profileID, brokerID, password string) error {
-	return profile.SavePassword(profileID, brokerID, password)
+	if err := profile.SavePassword(profileID, brokerID, password); err != nil {
+		return err
+	}
+	a.connectionSettingsChanged(profileID, brokerID)
+	return nil
 }
 
 // SetSchemaRegistryPassword stores the Schema Registry HTTP Basic password in the OS keychain.
 func (a *App) SetSchemaRegistryPassword(profileID, brokerID, password string) error {
-	return profile.SaveSchemaRegistryPassword(profileID, brokerID, password)
+	if err := profile.SaveSchemaRegistryPassword(profileID, brokerID, password); err != nil {
+		return err
+	}
+	a.evictRegistry(brokerID)
+	return nil
 }
 
 // SetTruststorePassword stores the truststore password in the OS keychain.
 func (a *App) SetTruststorePassword(profileID, brokerID, password string) error {
-	return profile.SaveTruststorePassword(profileID, brokerID, password)
+	if err := profile.SaveTruststorePassword(profileID, brokerID, password); err != nil {
+		return err
+	}
+	a.connectionSettingsChanged(profileID, brokerID)
+	return nil
 }
 
 // SetSchemaRegistryTruststorePassword stores the Schema Registry truststore password in the OS keychain.
 func (a *App) SetSchemaRegistryTruststorePassword(profileID, brokerID, password string) error {
-	return profile.SaveSchemaRegistryTruststorePassword(profileID, brokerID, password)
+	if err := profile.SaveSchemaRegistryTruststorePassword(profileID, brokerID, password); err != nil {
+		return err
+	}
+	a.evictRegistry(brokerID)
+	return nil
 }
 
 // AddBrokerCredential adds a named credential to a broker.
@@ -643,7 +720,11 @@ func (a *App) AddBrokerCredential(profileID, brokerID string, cred profile.Named
 
 // SetNamedCredentialPassword stores a named credential password in the OS keychain.
 func (a *App) SetNamedCredentialPassword(profileID, brokerID, credentialID, password string) error {
-	return profile.SaveNamedCredentialPassword(profileID, brokerID, credentialID, password)
+	if err := profile.SaveNamedCredentialPassword(profileID, brokerID, credentialID, password); err != nil {
+		return err
+	}
+	a.connectionSettingsChanged(profileID, brokerID)
+	return nil
 }
 
 // DeleteBrokerCredential removes a named credential from a broker and deletes its keychain entry.

@@ -34,7 +34,59 @@ func NewStore() (*Store, error) {
 	if err := s.load(); err != nil {
 		return nil, err
 	}
+	if err := s.migrateInlineSecrets(); err != nil {
+		return nil, err
+	}
 	return s, nil
+}
+
+// scrubBroker removes secrets that travel inside the broker struct (the UI sends
+// truststore passwords as part of TLSConfig). They are kept in the keychain only
+// and must never reach profiles.json.
+func scrubBroker(b *Broker) {
+	b.TLS.TruststorePassword = ""
+	b.SchemaRegistry.TLS.TruststorePassword = ""
+}
+
+func scrubProfile(p *Profile) {
+	for i := range p.Brokers {
+		scrubBroker(&p.Brokers[i])
+	}
+}
+
+// migrateInlineSecrets moves truststore passwords that older versions wrote to
+// profiles.json in plaintext into the keychain, then rewrites the file without them.
+// A password already in the keychain wins (it is the one the app has been using).
+func (s *Store) migrateInlineSecrets() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	changed := false
+	for i := range s.data.Profiles {
+		p := &s.data.Profiles[i]
+		for j := range p.Brokers {
+			b := &p.Brokers[j]
+			if pw := b.TLS.TruststorePassword; pw != "" {
+				if cur, err := GetTruststorePassword(p.ID, b.ID); err != nil || cur == "" {
+					if err := SaveTruststorePassword(p.ID, b.ID, pw); err != nil {
+						return fmt.Errorf("migrate truststore password to keychain: %w", err)
+					}
+				}
+				changed = true
+			}
+			if pw := b.SchemaRegistry.TLS.TruststorePassword; pw != "" {
+				if cur, err := GetSchemaRegistryTruststorePassword(p.ID, b.ID); err != nil || cur == "" {
+					if err := SaveSchemaRegistryTruststorePassword(p.ID, b.ID, pw); err != nil {
+						return fmt.Errorf("migrate schema registry truststore password to keychain: %w", err)
+					}
+				}
+				changed = true
+			}
+		}
+	}
+	if !changed {
+		return nil
+	}
+	return s.save()
 }
 
 func (s *Store) load() error {
@@ -49,8 +101,12 @@ func (s *Store) load() error {
 	return json.Unmarshal(data, &s.data)
 }
 
-// save writes atomically: write to .tmp then rename.
+// save writes atomically: write to .tmp then rename. Inline secrets are always
+// scrubbed first, whichever path put them in memory.
 func (s *Store) save() error {
+	for i := range s.data.Profiles {
+		scrubProfile(&s.data.Profiles[i])
+	}
 	data, err := json.MarshalIndent(s.data, "", "  ")
 	if err != nil {
 		return err
@@ -192,6 +248,7 @@ func (s *Store) AddBroker(profileID string, b Broker) (Broker, error) {
 	if b.Addresses == nil {
 		b.Addresses = []string{}
 	}
+	scrubBroker(&b)
 	for i := range s.data.Profiles {
 		if s.data.Profiles[i].ID == profileID {
 			s.data.Profiles[i].Brokers = append(s.data.Profiles[i].Brokers, b)
@@ -203,6 +260,7 @@ func (s *Store) AddBroker(profileID string, b Broker) (Broker, error) {
 
 // UpdateBroker replaces a broker within a profile.
 func (s *Store) UpdateBroker(profileID string, b Broker) error {
+	scrubBroker(&b)
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	for i := range s.data.Profiles {

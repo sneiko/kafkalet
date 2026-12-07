@@ -67,6 +67,9 @@ type TLSConfig struct {
 	CACertPath         string `json:"caCertPath"`
 	ClientCertPath     string `json:"clientCertPath"`
 	ClientKeyPath      string `json:"clientKeyPath"`
-	TruststorePath     string `json:"truststorePath"`     // JKS or PKCS12 file path
-	TruststorePassword string `json:"truststorePassword"` // stored in keychain
+	TruststorePath     string `json:"truststorePath"` // JKS or PKCS12 file path
+	// TruststorePassword is only carried in memory/IPC (form → backend, test
+	// connection). It is persisted in the keychain; Store scrubs it before
+	// writing profiles.json.
+	TruststorePassword string `json:"truststorePassword"`
 }

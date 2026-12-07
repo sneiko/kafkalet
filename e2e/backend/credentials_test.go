@@ -255,6 +255,66 @@ func values(m map[string]string) []string {
 	return out
 }
 
+// Older versions wrote truststore passwords to profiles.json. On load they must
+// move to the keychain and disappear from the file.
+func TestE2E_Credentials_MigratesPlaintextTruststorePasswords(t *testing.T) {
+	path := filepath.Join(configDir(t), "profiles.json")
+	var data struct {
+		ActiveProfileID string            `json:"activeProfileID"`
+		Profiles        []profile.Profile `json:"profiles"`
+	}
+	if raw, err := os.ReadFile(path); err == nil {
+		if err := json.Unmarshal(raw, &data); err != nil {
+			t.Fatal(err)
+		}
+	}
+	ts, srTS := fx.TruststorePass, marker("LEGACYSRTS") // ts must be real: the broker is used afterwards
+	p := profile.Profile{ID: "e2e-legacy-" + marker("P"), Name: "legacy", Brokers: []profile.Broker{{
+		ID: "e2e-legacy-broker", Name: "legacy", Addresses: []string{fx.TLSBootstrap},
+		TLS:            profile.TLSConfig{Enabled: true, TruststorePath: fx.Cert("truststore.p12"), TruststorePassword: ts},
+		SchemaRegistry: profile.SchemaRegistryConfig{URL: "https://sr.invalid", TLS: profile.TLSConfig{Enabled: true, TruststorePath: fx.Cert("truststore.jks"), TruststorePassword: srTS}},
+	}}}
+	trackSecrets(p.ID, p.Brokers[0].ID, "")
+	data.Profiles = append(data.Profiles, p)
+	raw, _ := json.Marshal(data)
+	if err := os.WriteFile(path, raw, 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	store, err := profile.NewStore()
+	if err != nil {
+		t.Fatalf("NewStore: %v", err)
+	}
+	t.Cleanup(func() { _ = store.Delete(p.ID) })
+
+	after, _ := os.ReadFile(path)
+	if strings.Contains(string(after), srTS) {
+		t.Errorf("legacy plaintext SR truststore password still in profiles.json after load")
+	}
+	var reread struct {
+		Profiles []profile.Profile `json:"profiles"`
+	}
+	_ = json.Unmarshal(after, &reread)
+	for _, rp := range reread.Profiles {
+		for _, b := range rp.Brokers {
+			if b.TLS.TruststorePassword != "" || b.SchemaRegistry.TLS.TruststorePassword != "" {
+				t.Errorf("profiles.json still has a truststore password for broker %s/%s after load", rp.ID, b.ID)
+			}
+		}
+	}
+	if got, _ := profile.GetTruststorePassword(p.ID, p.Brokers[0].ID); got != ts {
+		t.Errorf("truststore password not migrated to the keychain (got %q)", got)
+	}
+	if got, _ := profile.GetSchemaRegistryTruststorePassword(p.ID, p.Brokers[0].ID); got != srTS {
+		t.Errorf("SR truststore password not migrated to the keychain (got %q)", got)
+	}
+	// The migrated broker still connects (the password is read from the keychain).
+	ta := newTestApp(t)
+	if _, err := ta.ListTopics(p.ID, p.Brokers[0].ID); err != nil {
+		t.Errorf("ListTopics via migrated truststore password: %v", err)
+	}
+}
+
 func listDir(dir string) []string {
 	var out []string
 	_ = filepath.Walk(dir, func(p string, info os.FileInfo, err error) error {

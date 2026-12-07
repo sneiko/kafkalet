@@ -1,25 +1,30 @@
 
-Running 11 tests using 1 worker
+Running 12 tests using 1 worker
 
 PAGEERROR Cannot read properties of null (reading 'nodes')
-  ✓  1 app.spec.ts:94:1 › add profile + broker (plain) (641ms)
+  ✓  1 app.spec.ts:94:1 › add profile + broker (plain) (699ms)
 UI error for unreachable broker: Error: broker unreachable: unable to dial: dial tcp 127.0.0.1:1: connect: connection refused
-  ✓  2 app.spec.ts:107:1 › add broker with wrong address shows an error and is not saved silently (162ms)
-  ✓  3 app.spec.ts:118:1 › second profile with SCRAM broker, switch profiles (785ms)
-  ✓  4 app.spec.ts:144:1 › browse and filter topics (list matches broker) (1.1s)
-  ✓  5 app.spec.ts:159:1 › create topic → broker has it with the requested partitions (1.2s)
+  ✓  2 app.spec.ts:107:1 › add broker with wrong address shows an error and is not saved silently (189ms)
+  ✓  3 app.spec.ts:118:1 › second profile with SCRAM broker, switch profiles (1.1s)
+  ✓  4 app.spec.ts:144:1 › browse and filter topics (list matches broker) (1.6s)
+FINDING: created topic not in the list after 5s; needs a manual refresh
+created topic visible after manual refresh, 5230 ms after Create
+  ✓  5 app.spec.ts:159:1 › create topic → broker has it with the requested partitions (6.4s)
 Processed a total of 1 messages
 CLI consumed: h1:v1|k-ui-1|{"from":"ui","n":1,"txt":"日本語"}
-  ✓  6 app.spec.ts:196:1 › produce → exact message on the broker (2.8s)
+  ✓  6 app.spec.ts:196:1 › produce → exact message on the broker (2.9s)
+Processed a total of 2 messages
+CLI consumed: k-ui-1|{"from":"ui","n":1,"txt":"日本語"}
+k-ui-1|<NULL>
+  ✓  7 app.spec.ts:219:1 › produce tombstone (null value) for the same key (3.4s)
 export menu items: [ 'Export as JSON', 'Export as CSV' ]
-  ✓  7 app.spec.ts:219:1 › observe (from beginning) creates no group and no commits; filter works (10.8s)
-  -  8 app.spec.ts:249:1 › export writes a file (native save dialog)
-  ✓  9 app.spec.ts:256:1 › consumer group lag matches the CLI (1.3s)
-FINDING: deleted topic still listed 5s after Delete
-  ✓  10 app.spec.ts:271:1 › delete topic → gone on the broker (6.3s)
-  ✓  11 app.spec.ts:287:1 › cluster stats bar renders (77ms)
+  ✓  8 app.spec.ts:236:1 › observe (from beginning) creates no group and no commits; filter works (10.6s)
+  -  9 app.spec.ts:266:1 › export writes a file (native save dialog)
+  ✓  10 app.spec.ts:273:1 › consumer group lag matches the CLI (1.3s)
+  ✓  11 app.spec.ts:288:1 › delete topic → gone on the broker (1.2s)
+  ✓  12 app.spec.ts:304:1 › cluster stats bar renders (83ms)
 
-  Slow test file: app.spec.ts (25.1s)
+  Slow test file: app.spec.ts (29.6s)
   Consider splitting slow test files to speed up parallel execution
   1 skipped
-  10 passed (26.3s)
+  11 passed (32.0s)

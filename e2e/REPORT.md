@@ -18,19 +18,27 @@ The only outbound call was the app's own update check to `api.github.com` at sta
 - **Survives failures.** A broker killed mid-stream lost no messages.
 - **Fast enough.** Performance is fine for normal clusters.
 
-**Do not rely on it yet for these, against production:**
+**Fixed on this branch since the first report** (separate commits, see
+[App source changes](#app-source-changes)). Each fix is verified by its e2e test against the
+broker:
 
-1. **Changing topic configs.** Broker rejections are reported as success (B2).
-2. **Editing a broker's connection.** Admin calls keep going to the *old* cluster until restart
-   (B3), so a "prod" entry edited to point at staging still talks to prod.
-3. **Health checks.** Offline partitions always show as 0 and drop out of the totals (B5).
-4. **Truststore passwords.** They are written in plaintext to `profiles.json` and into
-   "no-secrets" exports, despite the README (B4).
-5. **Producing to compacted/Debezium topics.** You cannot produce a null key or a tombstone (B12).
-6. **Search.** It never says it has finished, ignores the result limit and cannot see Avro
-   content (B8–B10).
+1. **Changing topic configs.** Broker rejections are now reported (B2).
+2. **Editing a broker's connection.** Admin calls now go to the new cluster (B3).
+3. **Truststore passwords.** They stay in the keychain only. Plaintext passwords from older
+   versions are migrated out of `profiles.json` on start (B4).
+4. **Health checks.** Offline partitions are counted and shown (B5).
+5. **Producing to compacted/Debezium topics.** Empty key = null key, and a tombstone checkbox
+   produces a null value (B12).
 
-Fixes for B2, B3, B5 and B12 are each small, under a day (see bugs).
+**Still open; don't rely on these yet:**
+
+- **Search.** It never says it has finished, ignores the result limit and cannot see Avro
+  content (B8–B10).
+- **Silent stream failures.** An observer on a dead broker, a consumer without a group ACL,
+  or a broker outage gives no error in the UI (B11).
+- **Binary values with a Schema Registry configured.** Values starting with `0x00` are
+  replaced by an error string (B13).
+- **Secrets left behind.** Deleting a profile or broker leaves secrets in the keychain (B7).
 
 ## How the app is structured
 
@@ -79,15 +87,19 @@ go run ./e2e/perf/manytopics -delete; e2e/scripts/ui-cleanup.sh; e2e/scripts/dow
 
 ## Test results
 
-Totals:
+Totals (counts include subtests):
 
-- **Backend full run:** 57 pass, 21 fail, 1 skipped (`results/backend-tests.log`).
+- **Backend, first run** (before fixes): 57 pass, 21 fail, 1 skipped (`results/backend-tests.log`).
+- **Backend, after the B2/B3/B4/B5/B12 fixes:** 62 pass, 17 fail, 3 skipped
+  (`results/backend-tests-after-fixes.log`). The skips are the perf tests and the
+  `KEYCHAIN=none` test. No test regressed; every remaining failure is an open bug.
 - **Export:** pass.
 - **No-keychain run:** 2 fail, both expected bugs.
-- **UI:** 10 pass, 1 skipped.
+- **UI** (re-run after the fixes, incl. a new tombstone check): 11 pass, 1 skipped.
 - **Perf:** 5 pass.
 
-Every failure is an app bug listed below. None is a test flake.
+Every failure is an app bug listed below. None is a test flake. Rows marked **FIXED** failed
+in the first run and pass after the fix.
 
 | Feature | Result | Notes |
 |---|---|---|
@@ -112,24 +124,24 @@ Every failure is an app bug listed below. None is a test flake.
 | Saved profiles reconnect (fresh App, same config) | PASS | |
 | **Cluster** | | |
 | Cluster info and stats vs CLI | FAIL (minor) | Topics and partitions match. "Controller" is a random broker, not the KRaft quorum leader (B19) |
-| One broker stopped: stats vs CLI | FAIL | B5. App offline = 0, CLI unavailable = 2; total partitions 30 vs 32. URP 26 = CLI |
+| One broker stopped: stats vs CLI | **FIXED** (B5) | Was: offline 0 vs CLI 2, total 30 vs 32. Now offline 2, URP 26, total 32 (all = CLI). Topic detail shows the offline partitions with leader -1 |
 | One broker stopped: observer on 60k topic | PASS | 60,000/60,000 unique, 0 duplicates |
 | Broker SIGKILLed mid-stream (backend) | PASS | 9,138/9,138 acked messages observed; longest stall 7.4 s |
-| Broker count right after a stop | Inconclusive | Shows 3 about 6 s after the stop. Probably KRaft fencing (9 s session timeout), not an app bug |
+| Broker count after a stop | PASS | Drops to 2 once the controller fences the broker (8.6 s; `broker.session.timeout.ms` = 9 s). Not an app bug |
 | **Topics** | | |
 | List vs `kafka-topics.sh` (incl. 60k message count) | PASS | |
 | Create 5p/RF2 → CLI | PASS | |
 | Alter configs (valid) → `kafka-configs.sh` | PASS | |
-| Alter configs (invalid value / unknown key) | FAIL | B2. Returns success; nothing changes |
+| Alter configs (invalid value / unknown key) | **FIXED** (B2) | Was: success, nothing changed. Now e.g. `INVALID_CONFIG: … Unknown topic config name: no.such.config` |
 | Create errors (duplicate, RF > brokers, bad name), delete missing | PASS | Clear messages |
 | Delete → CLI | PASS | |
 | Topic created outside the app shows after refresh | PASS | Within the KRaft propagation delay |
-| Edit broker address → subsequent calls | FAIL | B3. Still talks to the old cluster |
+| Edit broker address → subsequent calls | **FIXED** (B3) | Was: still talked to the old cluster. Now the new one |
 | Topic config `ReadOnly`/`IsDefault` | NOTE | B21 |
 | **Produce** | | |
 | Exact key/value/headers/partition bytes (UTF-8, emoji, JSON) | PASS | Verified with an independent reader |
-| Empty key → null key | FAIL | B12. Zero-length key; 24/24 "keyless" records hash to partition 3 |
-| Empty value → tombstone | FAIL | B12. 0-byte value, not null |
+| Empty key → null key | **FIXED** (B12) | Was: zero-length key, 24/24 in partition 3. Now null; spread over all 6 partitions |
+| Tombstone (null value) | **FIXED** (B12) | `NullValue` / "Tombstone" checkbox produces a null value (backend + UI, verified with the console consumer). An empty value without it stays a 0-byte value |
 | Errors: missing topic, partition out of range | PASS | `UNKNOWN_TOPIC_OR_PARTITION` in about 1 s |
 | **Observer / consumer** | | |
 | **Observer creates no group and commits nothing** | **PASS** | Group list unchanged, `__consumer_offsets` end offset unchanged (backend + UI) |
@@ -165,7 +177,8 @@ Every failure is an app bug listed below. None is a test flake.
 | Non-existent group detail | NOTE | Returns `State: Dead`, no error |
 | **Credentials** | | |
 | SASL + SR passwords in the keychain only | PASS | Checked with `security find-generic-password` |
-| Truststore passwords | FAIL | B4. Plaintext in `profiles.json` and in a no-secrets export |
+| Truststore passwords | **FIXED** (B4) | Was: plaintext in `profiles.json` and in a no-secrets export. Now keychain only |
+| Legacy plaintext truststore passwords in `profiles.json` | PASS (new) | Moved to the keychain on load and removed from the file; the migrated TLS broker still connects |
 | `ExportSettings(includeSecrets=true)` | PASS (by design) | Plaintext, file mode 0600 |
 | DeleteProfile / DeleteBroker remove secrets | FAIL | B7. Named-credential and truststore secrets left in the keychain |
 | Keychain unavailable → `secrets.enc` | FAIL | B6. Decrypted using only world-readable machine data |
@@ -179,6 +192,7 @@ Every failure is an app bug listed below. None is a test flake.
 | Browse topics = CLI list; filter | PASS | 06–07 |
 | Create topic (4p/RF2 → CLI) | PASS + FINDING | 08/08b. B14: list stale after create/delete |
 | Produce key/value/header/unicode → console consumer | PASS | 09 |
+| Produce tombstone from the dialog → console consumer shows null | PASS | 09b (after the B12 fix) |
 | Observe from beginning (200), filter (67/200), no group / no commits | PASS | 10–11 |
 | Export | SKIPPED | Native macOS save sheet can't be driven from the browser. Menu verified (11b); content verified by `export-check.mjs` |
 | Consumer-group lag (100, per partition = CLI), members | PASS | 12 |
@@ -193,17 +207,17 @@ Repro tests are in `e2e/backend/` (prefix `TestE2E_`).
 | # | Sev | Summary | Repro | Expected | Actual | Suspected location |
 |---|---|---|---|---|---|---|
 | B1 | Critical (fixed) | Build broken on macOS/Linux | `wails build` | Builds | `cmd.SysProcAttr.HideWindow undefined` (Windows-only field, added in af46cb9) | `internal/tlsutil/tls_jks.go` `hideConsoleWindow`. **Fixed in `c3d5222`** (moved into `hide_windows.go` / `hide_other.go`) |
-| B2 | High | Topic config change reports success when the broker rejects it | `Topics_CreateAlterDelete`: `AlterTopicConfig(retention.ms="abc")` or an unknown key | Error shown | `nil`; config unchanged (`kafka-configs.sh`) | `internal/broker/meta.go` `AlterTopicConfig`: `_, alterErr := resp.On(topic, nil)` ignores the per-resource `Err` |
-| B3 | High | Editing a broker keeps using the old connection | `Topics_UpdateBrokerTakesEffect`: point the broker at another cluster, refresh | New cluster | Admin calls (topics, groups, delete!) still go to the old cluster. UI polling keeps the pooled client alive indefinitely. Streams use the new config, so the app is split-brain | `app.go` `UpdateBroker` only calls `evictRegistry`. Needs `a.pool.Evict(brokerID)` + `a.metaCache.InvalidateBroker`. Same for `SetNamedCredentialPassword`/`SwitchBrokerCredential` |
-| B4 | High | Truststore passwords stored in plaintext | `Credentials_NoPlaintextSecrets`; grep `profiles.json` | Keychain only (README: "never written to disk") | Broker and SR truststore passwords in `profiles.json` and in `ExportSettings(includeSecrets=false)` | `profile.TLSConfig.TruststorePassword` has JSON tag `truststorePassword`. `BrokerFormDialog.tsx` sends it; `AddBroker`/`UpdateBroker`/`ExportSettings` in `app.go` don't clear it. Use `json:"-"` or strip before save |
-| B5 | High | Offline partitions invisible | `Cluster_BrokerDown`: stop a broker hosting RF1 partitions | Offline = 2 | Offline = 0, and those partitions disappear from totals (30 vs 32) | `internal/broker/meta.go` `GetClusterStats`/`GetTopicMetadata`: `if p.Err != nil { continue }` skips exactly the `LEADER_NOT_AVAILABLE` partitions. Count them as offline |
+| B2 | High — **fixed `bf2c6aa`** | Topic config change reports success when the broker rejects it | `Topics_CreateAlterDelete`: `AlterTopicConfig(retention.ms="abc")` or an unknown key | Error shown | `nil`; config unchanged (`kafka-configs.sh`) | `internal/broker/meta.go` `AlterTopicConfig`: `_, alterErr := resp.On(topic, nil)` ignores the per-resource `Err` |
+| B3 | High — **fixed `17aa5b6`** | Editing a broker keeps using the old connection | `Topics_UpdateBrokerTakesEffect`: point the broker at another cluster, refresh | New cluster | Admin calls (topics, groups, delete!) still go to the old cluster. UI polling keeps the pooled client alive indefinitely. Streams use the new config, so the app is split-brain | `app.go` `UpdateBroker` only calls `evictRegistry`. Needs `a.pool.Evict(brokerID)` + `a.metaCache.InvalidateBroker`. Same for `SetNamedCredentialPassword`/`SwitchBrokerCredential` |
+| B4 | High — **fixed `17aa5b6`** | Truststore passwords stored in plaintext | `Credentials_NoPlaintextSecrets`; grep `profiles.json` | Keychain only (README: "never written to disk") | Broker and SR truststore passwords in `profiles.json` and in `ExportSettings(includeSecrets=false)` | `profile.TLSConfig.TruststorePassword` has JSON tag `truststorePassword`. `BrokerFormDialog.tsx` sends it; `AddBroker`/`UpdateBroker`/`ExportSettings` in `app.go` don't clear it. Use `json:"-"` or strip before save |
+| B5 | High — **fixed `21d30d1`** | Offline partitions invisible | `Cluster_BrokerDown`: stop a broker hosting RF1 partitions | Offline = 2 | Offline = 0, and those partitions disappear from totals (30 vs 32) | `internal/broker/meta.go` `GetClusterStats`/`GetTopicMetadata`: `if p.Err != nil { continue }` skips exactly the `LEADER_NOT_AVAILABLE` partitions. Count them as offline |
 | B6 | Medium | File-store fallback is not real protection | `KEYCHAIN=none … -run TestE2E_SecretFileStore` | Secrets protected, or a visible warning | `secrets.enc` decrypted by another process using only world-readable machine data. Fallback is silent (one WARN log line) | `internal/profile/secret_store.go` `deriveKey`/`machineID`. Tell the user and/or require a passphrase |
 | B7 | Medium | Deleting a profile/broker leaves secrets in the keychain | `Credentials_NoPlaintextSecrets` (orphans), `Credentials_DeleteBrokerCleansKeychain` | All secrets removed | Named-credential, truststore and SR-truststore entries remain | `app.go` `DeleteProfile` (only `DeletePassword` + `DeleteSchemaRegistryPassword`), `DeleteBroker` (no named credentials) |
 | B8 | Medium | Search never finishes | `TestE2E_Search` (7 of 8 cases) | `Done` after reaching end offsets | Spinner forever. A partition is marked done only when a record with offset ≥ end arrives; empty partitions and partitions whose last offset is end−1 never are | `internal/search/search.go` scan loop: compare against `end-1` and pre-mark empty partitions |
 | B9 | Medium | MaxResults ignored | Search `payload` with MaxResults 5 on 60k | 5 | 19,952 | `search.go`: limit checked only after a whole fetch batch |
 | B10 | Medium | Search can't find Avro content | Search `customer-0` on `e2e.avro` with SR | 100 | 0 | `search.go` matches raw bytes (base64 for non-UTF-8) and never decodes |
 | B11 | Medium | Stream failures are silent | `Connect_UnreachableNeverHangs/StartObserver`; consumer without group ACL; UI broker kill | Error event / toast | Session returned, no messages, no error. Errors go only to `slog`. During a broker outage the UI shows nothing for 8 s | `internal/stream/observer.go`, `consumer.go` `pollLoop`: emit `fetch.Errors()` as an error event |
-| B12 | Medium | Can't produce null keys or tombstones | `Produce_EmptyKeyIsNull`, `Produce_Tombstone` | Empty key → null (round-robin); empty value or a checkbox → tombstone | `Key: []byte("")` gives all keyless records one partition; never a tombstone. Bad for compacted/Debezium topics | `internal/broker/producer.go` `ProduceMessage`; `ProduceDialog.tsx` (add "null key" / "tombstone" toggles) |
+| B12 | Medium — **fixed `f853f06`** | Can't produce null keys or tombstones | `Produce_EmptyKeyIsNull`, `Produce_Tombstone` | Empty key → null (round-robin); empty value or a checkbox → tombstone | `Key: []byte("")` gives all keyless records one partition; never a tombstone. Bad for compacted/Debezium topics | `internal/broker/producer.go` `ProduceMessage`; `ProduceDialog.tsx` (add "null key" / "tombstone" toggles) |
 | B13 | Medium | With SR configured, non-Avro binary is destroyed | `Decode_BinaryNonUTF8/with-registry` | Fall back to raw bytes when the schema id is unknown | 10/50 values become `[avro decode error…]`; original bytes unrecoverable. Keys: hex with SR, base64 without, no encoding flag | `internal/stream/manager.go` `buildDecode` |
 | B14 | Medium | Topic list stale after create/delete | UI `create topic` / `delete topic` | List updates | In every full UI run the new topic was missing, or the deleted one still listed (stats bar says "Topics: 9" while 10 are listed) until a manual refresh / 30 s TTL. The list is re-fetched immediately after the admin call, before the answering broker has applied the KRaft metadata change, and is then cached | `app.go` `CreateTopic`/`DeleteTopic` + `TopicsTab.tsx` `handleTopicCreated`/`Deleted`: retry until the topic is (not) present, or patch the list locally |
 | B15 | Medium | Messages silently dropped beyond 10,000 | Observe the 60k topic | README: "50 000+ messages" | UI shows `(10,000)` with no hint that 50,000 were dropped; export only covers the buffer | `frontend/src/entities/session/model/store.ts` `MAX_MESSAGES = 10_000` |
@@ -303,7 +317,6 @@ Effort assumes someone familiar with the codebase. All features follow the exist
 | Connect: offsets view/reset (Debezium source offsets, KIP-875 `GET/PATCH/DELETE …/offsets`, 3.6+) | 1 d | `internal/connect`, `app.go`, `ConnectTab.tsx` |
 | **ACLs: list / filter** (`kadm.DescribeACLs`) | 1–1.5 d | new `internal/broker/acl.go`, `app.go`, new `widgets/broker-dashboard/ui/AclsTab.tsx` |
 | **ACLs: create / delete** (`CreateACLs`/`DeleteACLs`, with confirm and preview of matched bindings) | 1.5 d | `internal/broker/acl.go`, `app.go`, `features/acl-edit/` |
-| Produce null key / tombstone (B12) | 0.5 d | `internal/broker/producer.go` (`KeyNull`, `ValueNull`), `ProduceDialog.tsx` |
 | Read-only / "production" profile flag that disables every write action | 1 d | `profile/model.go`, guard in each write method in `app.go`, UI badges/disabled buttons |
 | Create topic with configs (cleanup.policy, retention, min.insync) | 0.5 d | `internal/broker/meta.go` `CreateTopicRequest`, `CreateTopicDialog.tsx` |
 | Group offset reset per partition / to offset / shift-by / dry-run preview | 1.5 d | `internal/broker/meta.go` `ResetConsumerGroup`, `ConsumerGroupsTab.tsx` |
@@ -315,14 +328,39 @@ Effort assumes someone familiar with the codebase. All features follow the exist
 
 ## App source changes
 
-One commit, kept separate as requested:
+Each fix is its own commit and touches only app source, so it can be cherry-picked onto
+`main` without the `e2e/` directory.
 
-- **`c3d5222` fix(tlsutil): restore macOS/Linux build by moving HideWindow into a Windows-only file.**
-  It removes `hideConsoleWindow` from `internal/tlsutil/tls_jks.go`. It adds
+- **`c3d5222` fix(tlsutil): restore macOS/Linux build by moving HideWindow into a Windows-only
+  file (B1).** Removes `hideConsoleWindow` from `internal/tlsutil/tls_jks.go`. Adds
   `internal/tlsutil/hide_windows.go` (`//go:build windows`) and `hide_other.go`
   (`//go:build !windows`, no-op). Behaviour on Windows is unchanged.
+- **`bf2c6aa` fix(broker): report broker errors from AlterTopicConfig (B2).**
+  `internal/broker/meta.go`.
+- **`21d30d1` fix(broker): count offline partitions instead of skipping them (B5).**
+  - `meta.go`: `GetClusterStats` and `GetTopicMetadata` count/keep partitions with errors.
+    `PartitionMetadata` gains `error`; leader is -1 when offline.
+  - `TopicInfoDialog.tsx` shows "offline".
+  - `wailsjs` models updated.
+- **`f853f06` fix(produce): send empty key as null, add tombstone (B12).**
+  - `producer.go`: nil key for an empty key; new `ProduceRequest.NullValue`.
+  - `ProduceDialog.tsx`: "Tombstone (null value)" checkbox; the value field is not required
+    when it is set.
+  - `wailsjs` models updated.
+- **`17aa5b6` fix(profile,app): keep truststore passwords out of profiles.json; drop stale
+  clients on broker edits (B4, B3).** One commit, because both change `UpdateBroker`.
+  - `internal/profile/store.go`: scrubs TLS/SR truststore passwords on every save and
+    migrates plaintext ones written by older versions into the keychain on load.
+  - `app.go` `AddBroker`/`UpdateBroker`: store an inline password in the keychain.
+  - `app.go` `ExportSettings`/`ImportSettings`: no-secrets exports clear the nested
+    passwords; import accepts old exports.
+  - New `connectionSettingsChanged`: evicts pooled clients, the metadata cache and the SR
+    client, and restarts a running rate watcher. Called from `UpdateBroker` and from every
+    secret setter.
+  - Behaviour note: stream sessions already running keep the connection they were started
+    with.
 
-No other app source was modified. Everything else is under `e2e/`.
+Everything else is under `e2e/`.
 
 ## Blocked / skipped, and why
 

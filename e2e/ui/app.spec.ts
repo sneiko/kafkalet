@@ -197,7 +197,7 @@ test('produce → exact message on the broker', async () => {
   await topicMenu(TOPIC, 'Produce')
   const dlg = page.getByRole('dialog').filter({ hasText: 'Headers' })
   await expect(dlg).toBeVisible()
-  await dlg.getByPlaceholder('(empty)').fill('k-ui-1')
+  await dlg.getByPlaceholder('(null — no key)').fill('k-ui-1')
   await dlg.locator('textarea').first().fill('{"from":"ui","n":1,"txt":"日本語"}')
   await dlg.getByRole('button', { name: /add/i }).first().click().catch(() => {})
   const hk = dlg.getByPlaceholder('Key').last()
@@ -214,6 +214,23 @@ test('produce → exact message on the broker', async () => {
   kafka('kafka-consumer-groups.sh', '--delete', '--group', `e2e.ui.verify.${RUN}`) // the CLI's own group, not the app's
   console.log('CLI consumed:', out.trim())
   expect(out).toContain('k-ui-1|{"from":"ui","n":1,"txt":"日本語"}')
+})
+
+test('produce tombstone (null value) for the same key', async () => {
+  await topicMenu(TOPIC, 'Produce')
+  const dlg = page.getByRole('dialog').filter({ hasText: 'Headers' })
+  await dlg.getByPlaceholder('(null — no key)').fill('k-ui-1')
+  await dlg.getByLabel('Tombstone (null value)').check()
+  await shot(page, '09b-produce-tombstone')
+  await dlg.getByRole('button', { name: 'Produce', exact: true }).click()
+  await expect(dlg).toBeHidden()
+  // Same key → same partition, so the tombstone follows the first record.
+  const out = execFileSync('docker', ['exec', 'kafkalet-e2e-kafka1', '/opt/kafka/bin/kafka-console-consumer.sh', '--bootstrap-server', 'localhost:29092',
+    '--topic', TOPIC, '--from-beginning', '--max-messages', '2', '--timeout-ms', '15000', '--group', `e2e.ui.verify2.${RUN}`,
+    '--property', 'print.key=true', '--property', 'key.separator=|', '--property', 'null.literal=<NULL>'], { encoding: 'utf8', timeout: 60_000 })
+  kafka('kafka-consumer-groups.sh', '--delete', '--group', `e2e.ui.verify2.${RUN}`)
+  console.log('CLI consumed:', out.trim())
+  expect(out.trim().split('\n').pop()).toBe('k-ui-1|<NULL>')
 })
 
 test('observe (from beginning) creates no group and no commits; filter works', async () => {

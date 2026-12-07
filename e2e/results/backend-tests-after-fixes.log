@@ -1,0 +1,316 @@
+sandbox HOME: /Users/navneetlalgupta/my-workspace/kafkalet/e2e/results/tmp/home.BK2WrO (keychain: real)
+=== RUN   TestE2E_Cluster_InfoMatchesBroker
+    zz_e2e_cluster_test.go:33: cluster info: {ClusterID:MkU3OEVBNTcwNTJENDM2Qk ControllerID:1 Brokers:[{NodeID:1 Host:localhost Port:19092 IsController:true} {NodeID:2 Host:localhost Port:19093 IsController:false} {NodeID:3 Host:localhost Port:19094 IsController:false}]}
+    zz_e2e_cluster_test.go:65: active KRaft controller (quorum leader) = 1; app reported controller ids [1 2 3]
+    zz_e2e_cluster_test.go:67: 'Controller' shown by the app ([1 2 3]) is not the active KRaft controller 1
+    zz_e2e_cluster_test.go:77: app stats {BrokerCount:3 TopicCount:9 TotalPartitions:32 UnderReplicatedPartitions:0 OfflinePartitions:0}; CLI topics=9 partitions=32
+--- FAIL: TestE2E_Cluster_InfoMatchesBroker (6.29s)
+=== RUN   TestE2E_Cluster_BrokerDown
+    zz_e2e_cluster_test.go:127: stopped broker 3 after 60000/60000 messages (stop took 2.822s)
+    zz_e2e_cluster_test.go:135: observer after broker stop: 60000 events, 60000 unique (partition,offset), 0 duplicates, complete after 3s
+    zz_e2e_cluster_test.go:143: stats immediately (cached): {BrokerCount:3 TopicCount:9 TotalPartitions:32 UnderReplicatedPartitions:0 OfflinePartitions:0}
+    zz_e2e_cluster_test.go:159: broker count 2 after 0s
+    zz_e2e_cluster_test.go:162: stats with broker 3 down: {BrokerCount:2 TopicCount:9 TotalPartitions:32 UnderReplicatedPartitions:26 OfflinePartitions:2}; CLI under-replicated=26 unavailable=2
+    zz_e2e_cluster_test.go:186: e2e.binary/0 offline in topic detail (error "LEADER_NOT_AVAILABLE: There is no leader for this topic-partition as we are in the middle of a leadership election.")
+    zz_e2e_cluster_test.go:186: e2e.sparse/1 offline in topic detail (error "LEADER_NOT_AVAILABLE: There is no leader for this topic-partition as we are in the middle of a leadership election.")
+    zz_e2e_cluster_test.go:192: cluster info with broker down (may be cached for 60s): 2 brokers
+    zz_e2e_cluster_test.go:202: ERRMSG[broker-down/only-dead-seed]: broker unreachable: unable to dial: dial tcp [::1]:19094: connect: connection refused
+    zz_e2e_cluster_test.go:204: dead-seed test took 1ms
+    zz_e2e_cluster_test.go:217: recovered: {BrokerCount:3 TopicCount:9 TotalPartitions:32 UnderReplicatedPartitions:0 OfflinePartitions:0}
+--- PASS: TestE2E_Cluster_BrokerDown (13.61s)
+=== RUN   TestE2E_Cluster_MidStreamBrokerLoss
+    zz_e2e_cluster_test.go:267: killed broker 2 at 2779 acked messages
+    zz_e2e_cluster_test.go:289: produced acked=9111 failed=5; observer received 9111 (9111 unique); longest stall 7.027s
+--- PASS: TestE2E_Cluster_MidStreamBrokerLoss (30.97s)
+=== RUN   TestE2E_Connect
+=== RUN   TestE2E_Connect/plain/ok
+    zz_e2e_connect_test.go:96: took 10ms
+=== RUN   TestE2E_Connect/plain/single-seed
+    zz_e2e_connect_test.go:96: took 9ms
+=== RUN   TestE2E_Connect/scram/ok
+    zz_e2e_connect_test.go:96: took 22ms
+=== RUN   TestE2E_Connect/scram/wrong-password
+    zz_e2e_connect_test.go:96: took 307ms
+    zz_e2e_connect_test.go:106: ERRMSG[scram/wrong-password]: broker unreachable: SASL_AUTHENTICATION_FAILED: SASL Authentication failed.: Authentication failed during authentication due to invalid credentials with SASL mechanism SCRAM-SHA-512
+=== RUN   TestE2E_Connect/scram/unknown-user
+    zz_e2e_connect_test.go:96: took 316ms
+    zz_e2e_connect_test.go:106: ERRMSG[scram/unknown-user]: broker unreachable: SASL_AUTHENTICATION_FAILED: SASL Authentication failed.: Authentication failed during authentication due to invalid credentials with SASL mechanism SCRAM-SHA-512
+=== RUN   TestE2E_Connect/scram/wrong-mechanism-256
+    zz_e2e_connect_test.go:96: took 304ms
+    zz_e2e_connect_test.go:106: ERRMSG[scram/wrong-mechanism-256]: broker unreachable: UNSUPPORTED_SASL_MECHANISM: The broker does not support the requested SASL mechanism.
+=== RUN   TestE2E_Connect/scram/no-auth-against-sasl-port
+    zz_e2e_connect_test.go:96: took 304ms
+    zz_e2e_connect_test.go:106: ERRMSG[scram/no-auth-against-sasl-port]: broker unreachable: broker closed the connection immediately after a request was issued, which often happens when SASL is required but not provided: is SASL missing?
+=== RUN   TestE2E_Connect/tls/ok-ca
+    zz_e2e_connect_test.go:96: took 67ms
+=== RUN   TestE2E_Connect/tls/wrong-ca
+    zz_e2e_connect_test.go:96: took 107ms
+    zz_e2e_connect_test.go:106: ERRMSG[tls/wrong-ca]: broker unreachable: unable to dial: tls: failed to verify certificate: x509: certificate signed by unknown authority
+=== RUN   TestE2E_Connect/tls/system-roots
+    zz_e2e_connect_test.go:96: took 34ms
+    zz_e2e_connect_test.go:106: ERRMSG[tls/system-roots]: broker unreachable: unable to dial: tls: failed to verify certificate: x509: certificate signed by unknown authority
+=== RUN   TestE2E_Connect/tls/insecure-skip-verify
+    zz_e2e_connect_test.go:96: took 29ms
+=== RUN   TestE2E_Connect/tls/jks-truststore
+    zz_e2e_connect_test.go:96: took 355ms
+=== RUN   TestE2E_Connect/tls/p12-truststore
+    zz_e2e_connect_test.go:96: took 382ms
+=== RUN   TestE2E_Connect/tls/truststore-wrong-password
+    zz_e2e_connect_test.go:96: took 80ms
+    zz_e2e_connect_test.go:106: ERRMSG[tls/truststore-wrong-password]: create client: convert truststore: failed to convert truststore: incorrect truststore password
+=== RUN   TestE2E_Connect/tls/missing-ca-file
+    zz_e2e_connect_test.go:96: took 0s
+    zz_e2e_connect_test.go:106: ERRMSG[tls/missing-ca-file]: create client: read truststore pem: open /nonexistent/ca.pem: no such file or directory
+=== RUN   TestE2E_Connect/mtls/ok
+    zz_e2e_connect_test.go:96: took 14ms
+=== RUN   TestE2E_Connect/mtls/no-client-cert
+    zz_e2e_connect_test.go:96: took 5ms
+    zz_e2e_connect_test.go:106: ERRMSG[mtls/no-client-cert]: broker unreachable: remote error: tls: bad certificate
+=== RUN   TestE2E_Connect/mtls/rogue-client-cert
+    zz_e2e_connect_test.go:96: took 4ms
+    zz_e2e_connect_test.go:106: ERRMSG[mtls/rogue-client-cert]: broker unreachable: remote error: tls: bad certificate
+=== RUN   TestE2E_Connect/tls/against-plaintext-port
+    zz_e2e_connect_test.go:96: took 2ms
+    zz_e2e_connect_test.go:106: ERRMSG[tls/against-plaintext-port]: broker unreachable: broker closed the connection immediately after a dial, which often happens if the client is using TLS when the broker is not expecting it: is TLS misconfigured on the client or the broker?
+=== RUN   TestE2E_Connect/plaintext/against-tls-port
+    zz_e2e_connect_test.go:96: took 1ms
+    zz_e2e_connect_test.go:106: ERRMSG[plaintext/against-tls-port]: broker unreachable: invalid large response size 352518912 > limit 104857600; the first three bytes received appear to be a tls alert record for TLS v1.2; is this a plaintext connection speaking to a tls endpoint?
+=== RUN   TestE2E_Connect/unreachable/refused
+    zz_e2e_connect_test.go:96: took 0s
+    zz_e2e_connect_test.go:106: ERRMSG[unreachable/refused]: broker unreachable: unable to dial: dial tcp 127.0.0.1:1: connect: connection refused
+=== RUN   TestE2E_Connect/unreachable/blackhole
+    zz_e2e_connect_test.go:96: took 10.002s
+    zz_e2e_connect_test.go:106: ERRMSG[unreachable/blackhole]: broker unreachable: unable to dial: dial tcp 10.255.255.1:9092: i/o timeout
+=== RUN   TestE2E_Connect/unreachable/dns
+    zz_e2e_connect_test.go:96: took 5ms
+    zz_e2e_connect_test.go:106: ERRMSG[unreachable/dns]: broker unreachable: unable to dial: dial tcp: lookup no-such-host.invalid: no such host
+=== RUN   TestE2E_Connect/invalid/empty-address-list
+    zz_e2e_connect_test.go:96: took 0s
+    zz_e2e_connect_test.go:106: ERRMSG[invalid/empty-address-list]: create client: config erroneously has no seed brokers
+--- PASS: TestE2E_Connect (12.36s)
+    --- PASS: TestE2E_Connect/plain/ok (0.01s)
+    --- PASS: TestE2E_Connect/plain/single-seed (0.01s)
+    --- PASS: TestE2E_Connect/scram/ok (0.02s)
+    --- PASS: TestE2E_Connect/scram/wrong-password (0.31s)
+    --- PASS: TestE2E_Connect/scram/unknown-user (0.32s)
+    --- PASS: TestE2E_Connect/scram/wrong-mechanism-256 (0.30s)
+    --- PASS: TestE2E_Connect/scram/no-auth-against-sasl-port (0.30s)
+    --- PASS: TestE2E_Connect/tls/ok-ca (0.07s)
+    --- PASS: TestE2E_Connect/tls/wrong-ca (0.11s)
+    --- PASS: TestE2E_Connect/tls/system-roots (0.03s)
+    --- PASS: TestE2E_Connect/tls/insecure-skip-verify (0.03s)
+    --- PASS: TestE2E_Connect/tls/jks-truststore (0.36s)
+    --- PASS: TestE2E_Connect/tls/p12-truststore (0.38s)
+    --- PASS: TestE2E_Connect/tls/truststore-wrong-password (0.08s)
+    --- PASS: TestE2E_Connect/tls/missing-ca-file (0.00s)
+    --- PASS: TestE2E_Connect/mtls/ok (0.01s)
+    --- PASS: TestE2E_Connect/mtls/no-client-cert (0.01s)
+    --- PASS: TestE2E_Connect/mtls/rogue-client-cert (0.00s)
+    --- PASS: TestE2E_Connect/tls/against-plaintext-port (0.00s)
+    --- PASS: TestE2E_Connect/plaintext/against-tls-port (0.00s)
+    --- PASS: TestE2E_Connect/unreachable/refused (0.00s)
+    --- PASS: TestE2E_Connect/unreachable/blackhole (10.00s)
+    --- PASS: TestE2E_Connect/unreachable/dns (0.01s)
+    --- PASS: TestE2E_Connect/invalid/empty-address-list (0.00s)
+=== RUN   TestE2E_Connect_SavedProfiles
+    zz_e2e_connect_test.go:144: ERRMSG[saved-wrong-password/test]: broker unreachable: SASL_AUTHENTICATION_FAILED: SASL Authentication failed.: Authentication failed during authentication due to invalid credentials with SASL mechanism SCRAM-SHA-512
+    zz_e2e_connect_test.go:152: ERRMSG[saved-wrong-password/list]: list topics: SASL_AUTHENTICATION_FAILED: SASL Authentication failed.: Authentication failed during authentication due to invalid credentials with SASL mechanism SCRAM-SHA-512
+    zz_e2e_connect_test.go:154: wrong password: test=327ms list=350ms
+--- PASS: TestE2E_Connect_SavedProfiles (1.34s)
+=== RUN   TestE2E_Connect_UnreachableNeverHangs
+=== RUN   TestE2E_Connect_UnreachableNeverHangs/ListAllConsumerGroups
+    zz_e2e_connect_test.go:189: ListAllConsumerGroups returned after 15.002s
+    zz_e2e_connect_test.go:193: ERRMSG[unreachable/ListAllConsumerGroups]: list groups: request ListGroups has 1 separate shard errors, first: unable to dial: dial tcp 10.255.255.1:9092: i/o timeout
+=== RUN   TestE2E_Connect_UnreachableNeverHangs/ProduceMessage
+    zz_e2e_connect_test.go:189: ProduceMessage returned after 10.002s
+    zz_e2e_connect_test.go:193: ERRMSG[unreachable/ProduceMessage]: produce: context deadline exceeded
+=== RUN   TestE2E_Connect_UnreachableNeverHangs/ListTopics
+    zz_e2e_connect_test.go:189: ListTopics returned after 15.001s
+    zz_e2e_connect_test.go:193: ERRMSG[unreachable/ListTopics]: list topics: unable to dial: dial tcp 10.255.255.1:9092: i/o timeout
+=== RUN   TestE2E_Connect_UnreachableNeverHangs/GetClusterInfo
+    zz_e2e_connect_test.go:189: GetClusterInfo returned after 15.002s
+    zz_e2e_connect_test.go:193: ERRMSG[unreachable/GetClusterInfo]: broker metadata: unable to dial: dial tcp 10.255.255.1:9092: i/o timeout
+=== RUN   TestE2E_Connect_UnreachableNeverHangs/GetClusterStats
+    zz_e2e_connect_test.go:189: GetClusterStats returned after 15.001s
+    zz_e2e_connect_test.go:193: ERRMSG[unreachable/GetClusterStats]: broker metadata: unable to dial: dial tcp 10.255.255.1:9092: i/o timeout
+=== RUN   TestE2E_Connect_UnreachableNeverHangs/StartObserver
+    zz_e2e_connect_test.go:214: StartObserver on an unreachable broker returned session 88f089e8-80e1-4aa5-a1e0-3e2ec4b25cef with no error and no error event after 15s: the UI just shows an empty stream
+--- FAIL: TestE2E_Connect_UnreachableNeverHangs (85.01s)
+    --- PASS: TestE2E_Connect_UnreachableNeverHangs/ListAllConsumerGroups (15.00s)
+    --- PASS: TestE2E_Connect_UnreachableNeverHangs/ProduceMessage (10.00s)
+    --- PASS: TestE2E_Connect_UnreachableNeverHangs/ListTopics (15.00s)
+    --- PASS: TestE2E_Connect_UnreachableNeverHangs/GetClusterInfo (15.00s)
+    --- PASS: TestE2E_Connect_UnreachableNeverHangs/GetClusterStats (15.00s)
+    --- FAIL: TestE2E_Connect_UnreachableNeverHangs/StartObserver (15.00s)
+=== RUN   TestE2E_Credentials_NoPlaintextSecrets
+    zz_e2e_credentials_test.go:94: config dir /Users/navneetlalgupta/my-workspace/kafkalet/e2e/results/tmp/home.BK2WrO/Library/Application Support/kafkalet contents: [certs/ca.pem(-rw-------) certs/client-cert.pem(-rw-------) certs/client-key.pem(-rw-------) profiles.json(-rw-------)]
+    zz_e2e_credentials_test.go:146: ExportSettings(true) contains (expected, plaintext by design): [sr-truststore-password sasl-password truststore-password sr-password]; file mode 0600
+    zz_e2e_credentials_test.go:169: DeleteProfile left secrets behind in the keychain: [sasl-password (named credential) truststore-password sr-truststore-password]
+--- FAIL: TestE2E_Credentials_NoPlaintextSecrets (1.29s)
+=== RUN   TestE2E_Credentials_DeleteBrokerCleansKeychain
+    zz_e2e_credentials_test.go:189: DeleteBroker left the named-credential password in the keychain
+--- FAIL: TestE2E_Credentials_DeleteBrokerCleansKeychain (0.10s)
+=== RUN   TestE2E_SecretFileStore
+    zz_e2e_credentials_test.go:197: run with KEYCHAIN=none
+--- SKIP: TestE2E_SecretFileStore (0.00s)
+=== RUN   TestE2E_Credentials_MigratesPlaintextTruststorePasswords
+--- PASS: TestE2E_Credentials_MigratesPlaintextTruststorePasswords (0.61s)
+=== RUN   TestE2E_Export_StreamDumpAndSaveTextFile
+    zz_e2e_export_test.go:29: 34 of 100 messages have a null key; in the payload they are indistinguishable from an empty-string key
+--- PASS: TestE2E_Export_StreamDumpAndSaveTextFile (0.56s)
+=== RUN   TestE2E_Groups_LagMatchesCLI
+    zz_e2e_groups_test.go:98: app: {GroupID:e2e.lagging State:Empty TotalLag:100} ; CLI total lag 100
+--- PASS: TestE2E_Groups_LagMatchesCLI (2.45s)
+=== RUN   TestE2E_Groups_Members
+    zz_e2e_groups_test.go:167: members: [{MemberID:e2e-member-client-698c60ad-6b75-4f48-b326-f282ac9fda80 ClientID:e2e-member-client ClientHost:/172.24.0.1 Topics:[e2e.string]}]
+--- PASS: TestE2E_Groups_Members (3.25s)
+=== RUN   TestE2E_Groups_ResetInactive
+    zz_e2e_groups_test.go:224: ERRMSG[reset/invalid-value]: invalid offset "yesterday": expected earliest, latest, or unix milliseconds
+--- PASS: TestE2E_Groups_ResetInactive (16.53s)
+=== RUN   TestE2E_Groups_ResetActive
+    zz_e2e_groups_test.go:251: active group before=[{Topic:e2e.timestamps Partition:0 Current:24 LogEnd:24 Lag:0 ConsumerID:e2e-active-7716957e-13ad-4625-9f4a-10f8e515f1db}] after=[{Topic:e2e.timestamps Partition:0 Current:24 LogEnd:24 Lag:0 ConsumerID:e2e-active-7716957e-13ad-4625-9f4a-10f8e515f1db}]
+    zz_e2e_groups_test.go:255: ERRMSG[reset/active-group]: UNKNOWN_MEMBER_ID: The coordinator is not aware of this member.
+    zz_e2e_groups_test.go:265: ERRMSG[delete/active-group]: delete group "e2e.active.124549000": NON_EMPTY_GROUP: The group is not empty.
+--- PASS: TestE2E_Groups_ResetActive (5.29s)
+=== RUN   TestE2E_Groups_Delete
+    zz_e2e_groups_test.go:286: ERRMSG[delete/missing-group]: delete group "e2e.never-existed": GROUP_ID_NOT_FOUND: The group id does not exist.
+    zz_e2e_groups_test.go:289: detail of a non-existent group: {GroupID:e2e.never-existed State:Dead Topics:[]} err=<nil>
+--- PASS: TestE2E_Groups_Delete (0.90s)
+=== RUN   TestE2E_Leaks_SessionsReleaseResources
+    zz_e2e_leaks_test.go:57: round 0: goroutines base=6 peak=188 after-stop=6
+    zz_e2e_leaks_test.go:57: round 1: goroutines base=6 peak=188 after-stop=6
+    zz_e2e_leaks_test.go:57: round 2: goroutines base=6 peak=188 after-stop=6
+--- PASS: TestE2E_Leaks_SessionsReleaseResources (26.34s)
+=== RUN   TestE2E_Perf_ListManyTopics
+    zz_e2e_perf_test.go:26: set KAFKALET_E2E_PERF=1 (and create topics with e2e/perf/manytopics)
+--- SKIP: TestE2E_Perf_ListManyTopics (0.00s)
+=== RUN   TestE2E_Perf_Stream60k
+    zz_e2e_perf_test.go:26: set KAFKALET_E2E_PERF=1 (and create topics with e2e/perf/manytopics)
+--- SKIP: TestE2E_Perf_Stream60k (0.00s)
+=== RUN   TestE2E_Produce_ExactBytes
+    zz_e2e_produce_consume_test.go:59: produce k-p2 took 615ms
+    zz_e2e_produce_consume_test.go:59: produce k-p0 took 25ms
+    zz_e2e_produce_consume_test.go:59: produce k-auto took 30ms
+--- PASS: TestE2E_Produce_ExactBytes (1.32s)
+=== RUN   TestE2E_Produce_EmptyKeyIsNull
+    zz_e2e_produce_consume_test.go:118: 24 records, null keys=24, partitions used=map[0:5 1:2 2:6 3:4 4:4 5:3]
+--- PASS: TestE2E_Produce_EmptyKeyIsNull (1.02s)
+=== RUN   TestE2E_Produce_Tombstone
+--- PASS: TestE2E_Produce_Tombstone (0.63s)
+=== RUN   TestE2E_Produce_Errors
+=== RUN   TestE2E_Produce_Errors/missing-topic
+    zz_e2e_produce_consume_test.go:163: returned after 1.023s
+    zz_e2e_produce_consume_test.go:167: ERRMSG[produce/missing-topic]: produce: UNKNOWN_TOPIC_OR_PARTITION: This server does not host this topic-partition.
+=== RUN   TestE2E_Produce_Errors/partition-out-of-range
+    zz_e2e_produce_consume_test.go:163: returned after 3ms
+    zz_e2e_produce_consume_test.go:167: ERRMSG[produce/partition-out-of-range]: produce: invalid record partitioning choice of 99 from 4 available
+--- PASS: TestE2E_Produce_Errors (1.98s)
+    --- PASS: TestE2E_Produce_Errors/missing-topic (1.02s)
+    --- PASS: TestE2E_Produce_Errors/partition-out-of-range (0.00s)
+=== RUN   TestE2E_Observer_NoGroupNoCommits
+    zz_e2e_produce_consume_test.go:248: groups before=[e2e.active.124549000 e2e.active.524329000 e2e.active.893601000 e2e.lagging e2e.members.295084000 e2e.members.334588000 e2e.members.342982000] during=[e2e.active.124549000 e2e.active.524329000 e2e.active.893601000 e2e.lagging e2e.members.295084000 e2e.members.334588000 e2e.members.342982000] after=[e2e.active.124549000 e2e.active.524329000 e2e.active.893601000 e2e.lagging e2e.members.295084000 e2e.members.334588000 e2e.members.342982000]; __consumer_offsets end 288 -> 288
+--- PASS: TestE2E_Observer_NoGroupNoCommits (11.62s)
+=== RUN   TestE2E_Observer_WorksWithoutGroupACL
+2026/12/07 10:21:12 WARN consumer fetch error topic="" partition=0 err="unable to join group session: GROUP_AUTHORIZATION_FAILED: Not authorized to access group: Group authorization failed."
+2026/12/07 10:21:12 WARN consumer fetch error topic="" partition=0 err="unable to join group session: GROUP_AUTHORIZATION_FAILED: Not authorized to access group: Group authorization failed."
+2026/12/07 10:21:13 WARN consumer fetch error topic="" partition=0 err="unable to join group session: GROUP_AUTHORIZATION_FAILED: Not authorized to access group: Group authorization failed."
+2026/12/07 10:21:14 WARN consumer fetch error topic="" partition=0 err="unable to join group session: GROUP_AUTHORIZATION_FAILED: Not authorized to access group: Group authorization failed."
+2026/12/07 10:21:16 WARN consumer fetch error topic="" partition=0 err="unable to join group session: GROUP_AUTHORIZATION_FAILED: Not authorized to access group: Group authorization failed."
+2026/12/07 10:21:20 WARN consumer fetch error topic="" partition=0 err="unable to join group session: GROUP_AUTHORIZATION_FAILED: Not authorized to access group: Group authorization failed."
+    zz_e2e_produce_consume_test.go:291: consumer without group ACL: 0 messages, non-message events []
+    zz_e2e_produce_consume_test.go:293: consumer mode without GROUP ACL fails silently: StartConsumer returned a session, no messages and no error event (GROUP_AUTHORIZATION_FAILED only goes to the log)
+--- FAIL: TestE2E_Observer_WorksWithoutGroupACL (10.17s)
+=== RUN   TestE2E_Consumer_CommitOnlyWhenAsked
+--- PASS: TestE2E_Consumer_CommitOnlyWhenAsked (18.33s)
+=== RUN   TestE2E_Consumer_StopWithoutCommit
+    zz_e2e_produce_consume_test.go:384: group after stop-without-commit:
+        
+        Consumer group 'e2e.nocommit.720751000' has no active members.
+--- PASS: TestE2E_Consumer_StopWithoutCommit (4.18s)
+=== RUN   TestE2E_Observer_SeekToTimestamp
+=== RUN   TestE2E_Observer_SeekToTimestamp/middle
+=== RUN   TestE2E_Observer_SeekToTimestamp/between-messages
+=== RUN   TestE2E_Observer_SeekToTimestamp/before-first
+=== RUN   TestE2E_Observer_SeekToTimestamp/after-last
+--- PASS: TestE2E_Observer_SeekToTimestamp (10.31s)
+    --- PASS: TestE2E_Observer_SeekToTimestamp/middle (0.09s)
+    --- PASS: TestE2E_Observer_SeekToTimestamp/between-messages (0.06s)
+    --- PASS: TestE2E_Observer_SeekToTimestamp/before-first (0.05s)
+    --- PASS: TestE2E_Observer_SeekToTimestamp/after-last (10.04s)
+=== RUN   TestE2E_Decode_BinaryNonUTF8
+=== RUN   TestE2E_Decode_BinaryNonUTF8/no-registry
+    zz_e2e_produce_consume_test.go:489: sample: key="3q2+7wE=" value="//4AAYDDKKCh"
+=== RUN   TestE2E_Decode_BinaryNonUTF8/with-registry
+    zz_e2e_produce_consume_test.go:476: offset 0 value shown as "[avro decode error: fetch schema 32767: schema registry HTTP 404: {\"error_code\":40403,\"message\":\"Schema 32767 not found\"}]": original bytes 0000007ffffffe000080c328a0a1 not recoverable
+    zz_e2e_produce_consume_test.go:476: offset 5 value shown as "[avro decode error: fetch schema 32767: schema registry HTTP 404: {\"error_code\":40403,\"message\":\"Schema 32767 not found\"}]": original bytes 0000007ffffffe000580c328a0a1 not recoverable
+    zz_e2e_produce_consume_test.go:476: offset 10 value shown as "[avro decode error: fetch schema 32767: schema registry HTTP 404: {\"error_code\":40403,\"message\":\"Schema 32767 not found\"}]": original bytes 0000007ffffffe000a80c328a0a1 not recoverable
+    zz_e2e_produce_consume_test.go:487: 10/50 binary values are displayed in a form the original bytes cannot be recovered from
+    zz_e2e_produce_consume_test.go:489: sample: key="de ad be ef 01" value="//4AAYDDKKCh"
+--- FAIL: TestE2E_Decode_BinaryNonUTF8 (1.22s)
+    --- PASS: TestE2E_Decode_BinaryNonUTF8/no-registry (0.56s)
+    --- FAIL: TestE2E_Decode_BinaryNonUTF8/with-registry (0.66s)
+=== RUN   TestE2E_Decode_Avro
+    zz_e2e_produce_consume_test.go:519: unknown schema id is shown as: "[avro decode error: fetch schema 999999: schema registry HTTP 404: {\"error_code\":40403,\"message\":\"Schema 999999 not found\"}]"
+    zz_e2e_produce_consume_test.go:542: decoded avro sample (note union + timestamp-millis rendering): {"id":2,"customer":"customer-002","amount":2.5,"tags":["e2e","t2"],"note":{"string":"note 2"},"created":1767225720000}
+    zz_e2e_produce_consume_test.go:553: avro without registry, first value shown as "AAAAAAEEGGN1c3RvbWVyLTAwMgAAAAAAAARABAZlMmUEdDIAAgxub3RlIDKA8+Pt7mY="
+--- PASS: TestE2E_Decode_Avro (1.15s)
+=== RUN   TestE2E_Decode_TombstoneVsEmpty
+    zz_e2e_produce_consume_test.go:579: a tombstone (null value) and an empty value are indistinguishable in the stream payload ("" vs "")
+--- FAIL: TestE2E_Decode_TombstoneVsEmpty (0.56s)
+=== RUN   TestE2E_Search
+=== RUN   TestE2E_Search/regex-key
+    zz_e2e_search_test.go:49: done=false scanned=0 est=0 matched=10 in 20.08s
+    zz_e2e_search_test.go:51: search never reported Done within 20s (progress {Scanned:0 TotalEst:0 Matched:0 Done:false Error:}, 10 matches so far)
+=== RUN   TestE2E_Search/substring-value-case-insensitive
+    zz_e2e_search_test.go:49: done=false scanned=0 est=0 matched=67 in 20.093s
+    zz_e2e_search_test.go:51: search never reported Done within 20s (progress {Scanned:0 TotalEst:0 Matched:0 Done:false Error:}, 67 matches so far)
+=== RUN   TestE2E_Search/key-and-value
+    zz_e2e_search_test.go:49: done=false scanned=0 est=0 matched=3 in 20.091s
+    zz_e2e_search_test.go:51: search never reported Done within 20s (progress {Scanned:0 TotalEst:0 Matched:0 Done:false Error:}, 3 matches so far)
+=== RUN   TestE2E_Search/max-results
+    zz_e2e_search_test.go:49: done=true scanned=19952 est=60000 matched=19952 in 150ms
+    zz_e2e_search_test.go:54: matches = 19952, want 5
+=== RUN   TestE2E_Search/load-60k-regex
+    zz_e2e_search_test.go:49: done=false scanned=60000 est=60000 matched=10 in 20.115s
+    zz_e2e_search_test.go:51: search never reported Done within 20s (progress {Scanned:60000 TotalEst:60000 Matched:10 Done:false Error:}, 10 matches so far)
+=== RUN   TestE2E_Search/timestamp-window
+    zz_e2e_search_test.go:49: done=true scanned=3 est=3 matched=3 in 122ms
+=== RUN   TestE2E_Search/sparse-topic-empty-partitions
+    zz_e2e_search_test.go:49: done=false scanned=0 est=0 matched=10 in 20.078s
+    zz_e2e_search_test.go:51: search never reported Done within 20s (progress {Scanned:0 TotalEst:0 Matched:0 Done:false Error:}, 10 matches so far)
+=== RUN   TestE2E_Search/avro-decoded-value
+    zz_e2e_search_test.go:49: done=false scanned=0 est=0 matched=0 in 20.14s
+    zz_e2e_search_test.go:51: search never reported Done within 20s (progress {Scanned:0 TotalEst:0 Matched:0 Done:false Error:}, 0 matches so far)
+    zz_e2e_search_test.go:54: matches = 0, want 100
+=== NAME  TestE2E_Search
+    zz_e2e_search_test.go:63: ERRMSG[search/invalid-regex]: keyPattern: invalid regex: error parsing regexp: missing closing ]: `[`: validation
+--- FAIL: TestE2E_Search (120.88s)
+    --- FAIL: TestE2E_Search/regex-key (20.08s)
+    --- FAIL: TestE2E_Search/substring-value-case-insensitive (20.09s)
+    --- FAIL: TestE2E_Search/key-and-value (20.09s)
+    --- FAIL: TestE2E_Search/max-results (0.15s)
+    --- FAIL: TestE2E_Search/load-60k-regex (20.12s)
+    --- PASS: TestE2E_Search/timestamp-window (0.12s)
+    --- FAIL: TestE2E_Search/sparse-topic-empty-partitions (20.08s)
+    --- FAIL: TestE2E_Search/avro-decoded-value (20.14s)
+=== RUN   TestE2E_Topics_ListMatchesBroker
+--- PASS: TestE2E_Topics_ListMatchesBroker (1.03s)
+=== RUN   TestE2E_Topics_CreateAlterDelete
+    zz_e2e_topics_test.go:104: NOTE: no entry is ever marked read-only (meta.go hard-codes ReadOnly=false)
+    zz_e2e_topics_test.go:127: ERRMSG[topics/create-invalid-name]: INVALID_TOPIC_EXCEPTION: The request attempted to perform an operation on an invalid topic.
+    zz_e2e_topics_test.go:127: ERRMSG[topics/delete-missing]: UNKNOWN_TOPIC_OR_PARTITION: This server does not host this topic-partition.
+    zz_e2e_topics_test.go:127: ERRMSG[topics/alter-invalid-value]: alter topic config retention.ms=not-a-number: INVALID_CONFIG: Configuration is invalid.: Invalid value not-a-number for configuration retention.ms: Not a number of type LONG
+    zz_e2e_topics_test.go:127: ERRMSG[topics/alter-unknown-key]: alter topic config no.such.config=1: INVALID_CONFIG: Configuration is invalid.: Unknown topic config name: no.such.config
+    zz_e2e_topics_test.go:127: ERRMSG[topics/create-duplicate]: TOPIC_ALREADY_EXISTS: Topic with this name already exists.
+    zz_e2e_topics_test.go:127: ERRMSG[topics/create-rf-too-high]: INVALID_REPLICATION_FACTOR: Replication factor is below 1 or larger than the number of available brokers.
+--- PASS: TestE2E_Topics_CreateAlterDelete (4.69s)
+=== RUN   TestE2E_Topics_ExternalCreateCache
+    zz_e2e_topics_test.go:164: externally created topic visible without refresh: false
+--- PASS: TestE2E_Topics_ExternalCreateCache (1.83s)
+=== RUN   TestE2E_Topics_UpdateBrokerTakesEffect
+--- PASS: TestE2E_Topics_UpdateBrokerTakesEffect (0.03s)
+FAIL
+FAIL	kafkalet	400.411s
+FAIL
+sandbox kept for inspection: /Users/navneetlalgupta/my-workspace/kafkalet/e2e/results/tmp/home.BK2WrO
+exit=1

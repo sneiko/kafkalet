@@ -124,21 +124,29 @@ func TestE2E_Produce_EmptyKeyIsNull(t *testing.T) {
 	}
 }
 
-// There is no way to produce a tombstone (null value) for compacted /
-// Debezium topics: an empty value is sent as zero bytes.
+// Compacted / Debezium topics need tombstones (null value). NullValue must
+// produce one; an empty value without it must stay a distinct 0-byte value.
 func TestE2E_Produce_Tombstone(t *testing.T) {
 	ta := newTestApp(t)
 	c := ta.addBroker(t, "plain", plainOpts())
 	topic := createScratchTopic(t, ta, c, "e2e.tombstone", 1, 1)
+	tomb := brokerProduce(topic, "k", "ignored", 0)
+	tomb.NullValue = true
+	if err := ta.ProduceMessage(c.profileID, c.brokerID, tomb); err != nil {
+		t.Fatal(err)
+	}
 	if err := ta.ProduceMessage(c.profileID, c.brokerID, brokerProduce(topic, "k", "", 0)); err != nil {
 		t.Fatal(err)
 	}
-	recs := readTopic(t, fx.PlainBootstraps, topic, 1, 15*time.Second)
-	if len(recs) != 1 {
+	recs := readTopic(t, fx.PlainBootstraps, topic, 2, 15*time.Second)
+	if len(recs) != 2 {
 		t.Fatalf("got %d records", len(recs))
 	}
 	if recs[0].Value != nil {
-		t.Errorf("empty value produced as %d-byte value, not a null tombstone: the app cannot produce tombstones", len(recs[0].Value))
+		t.Errorf("NullValue produced a %d-byte value, not a null tombstone", len(recs[0].Value))
+	}
+	if recs[1].Value == nil || len(recs[1].Value) != 0 {
+		t.Errorf("empty value without NullValue = %v, want a 0-byte non-null value", recs[1].Value)
 	}
 }
 

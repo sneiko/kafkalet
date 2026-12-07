@@ -75,7 +75,7 @@
                 {
                   "workerIndex": 0,
                   "status": "passed",
-                  "duration": 641,
+                  "duration": 699,
                   "errors": [],
                   "stdout": [
                     {
@@ -84,7 +84,7 @@
                   ],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-07T04:18:41.599Z",
+                  "startTime": "2026-12-07T04:54:48.021Z",
                   "attachments": []
                 }
               ],
@@ -111,7 +111,7 @@
                 {
                   "workerIndex": 0,
                   "status": "passed",
-                  "duration": 162,
+                  "duration": 189,
                   "errors": [],
                   "stdout": [
                     {
@@ -120,7 +120,7 @@
                   ],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-07T04:18:42.819Z",
+                  "startTime": "2026-12-07T04:54:50.211Z",
                   "attachments": []
                 }
               ],
@@ -147,12 +147,12 @@
                 {
                   "workerIndex": 0,
                   "status": "passed",
-                  "duration": 785,
+                  "duration": 1132,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-07T04:18:42.992Z",
+                  "startTime": "2026-12-07T04:54:50.416Z",
                   "attachments": []
                 }
               ],
@@ -179,12 +179,12 @@
                 {
                   "workerIndex": 0,
                   "status": "passed",
-                  "duration": 1140,
+                  "duration": 1632,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-07T04:18:43.795Z",
+                  "startTime": "2026-12-07T04:54:51.586Z",
                   "attachments": []
                 }
               ],
@@ -206,7 +206,7 @@
               "annotations": [
                 {
                   "type": "created-topic-listed-without-refresh",
-                  "description": "true"
+                  "description": "false"
                 }
               ],
               "expectedStatus": "passed",
@@ -216,12 +216,19 @@
                 {
                   "workerIndex": 0,
                   "status": "passed",
-                  "duration": 1154,
+                  "duration": 6409,
                   "errors": [],
-                  "stdout": [],
+                  "stdout": [
+                    {
+                      "text": "FINDING: created topic not in the list after 5s; needs a manual refresh\n"
+                    },
+                    {
+                      "text": "created topic visible after manual refresh, 5230 ms after Create\n"
+                    }
+                  ],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-07T04:18:44.947Z",
+                  "startTime": "2026-12-07T04:54:53.239Z",
                   "attachments": []
                 }
               ],
@@ -248,7 +255,7 @@
                 {
                   "workerIndex": 0,
                   "status": "passed",
-                  "duration": 2787,
+                  "duration": 2930,
                   "errors": [],
                   "stdout": [
                     {
@@ -261,7 +268,7 @@
                     }
                   ],
                   "retry": 0,
-                  "startTime": "2026-12-07T04:18:46.119Z",
+                  "startTime": "2026-12-07T04:54:59.689Z",
                   "attachments": []
                 }
               ],
@@ -271,6 +278,46 @@
           "id": "c31ff144dc4fee3acd0a-6a6a14a4859aed8360da",
           "file": "app.spec.ts",
           "line": 196,
+          "column": 1
+        },
+        {
+          "title": "produce tombstone (null value) for the same key",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 90000,
+              "annotations": [],
+              "expectedStatus": "passed",
+              "projectId": "",
+              "projectName": "",
+              "results": [
+                {
+                  "workerIndex": 0,
+                  "status": "passed",
+                  "duration": 3406,
+                  "errors": [],
+                  "stdout": [
+                    {
+                      "text": "CLI consumed: k-ui-1|{\"from\":\"ui\",\"n\":1,\"txt\":\"日本語\"}\nk-ui-1|<NULL>\n"
+                    }
+                  ],
+                  "stderr": [
+                    {
+                      "text": "Processed a total of 2 messages\n"
+                    }
+                  ],
+                  "retry": 0,
+                  "startTime": "2026-12-07T04:55:02.654Z",
+                  "attachments": []
+                }
+              ],
+              "status": "expected"
+            }
+          ],
+          "id": "c31ff144dc4fee3acd0a-2a84aecba9469467615e",
+          "file": "app.spec.ts",
+          "line": 219,
           "column": 1
         },
         {
@@ -288,7 +335,7 @@
                 {
                   "workerIndex": 0,
                   "status": "passed",
-                  "duration": 10840,
+                  "duration": 10606,
                   "errors": [],
                   "stdout": [
                     {
@@ -297,7 +344,7 @@
                   ],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-07T04:18:48.935Z",
+                  "startTime": "2026-12-07T04:55:06.093Z",
                   "attachments": []
                 }
               ],
@@ -306,7 +353,7 @@
           ],
           "id": "c31ff144dc4fee3acd0a-ee112a47379a3ed4c9b9",
           "file": "app.spec.ts",
-          "line": 219,
+          "line": 236,
           "column": 1
         },
         {
@@ -329,12 +376,12 @@
                 {
                   "workerIndex": 0,
                   "status": "skipped",
-                  "duration": 0,
+                  "duration": 1,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-07T04:18:59.818Z",
+                  "startTime": "2026-12-07T04:55:16.741Z",
                   "attachments": []
                 }
               ],
@@ -343,7 +390,7 @@
           ],
           "id": "c31ff144dc4fee3acd0a-5464733169c895220dc7",
           "file": "app.spec.ts",
-          "line": 249,
+          "line": 266,
           "column": 1
         },
         {
@@ -361,12 +408,12 @@
                 {
                   "workerIndex": 0,
                   "status": "passed",
-                  "duration": 1273,
+                  "duration": 1329,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-07T04:18:59.826Z",
+                  "startTime": "2026-12-07T04:55:16.754Z",
                   "attachments": []
                 }
               ],
@@ -375,7 +422,7 @@
           ],
           "id": "c31ff144dc4fee3acd0a-9258e857ff85b37ef303",
           "file": "app.spec.ts",
-          "line": 256,
+          "line": 273,
           "column": 1
         },
         {
@@ -388,7 +435,7 @@
               "annotations": [
                 {
                   "type": "deleted-topic-removed-without-refresh",
-                  "description": "false"
+                  "description": "true"
                 }
               ],
               "expectedStatus": "passed",
@@ -398,16 +445,12 @@
                 {
                   "workerIndex": 0,
                   "status": "passed",
-                  "duration": 6285,
+                  "duration": 1177,
                   "errors": [],
-                  "stdout": [
-                    {
-                      "text": "FINDING: deleted topic still listed 5s after Delete\n"
-                    }
-                  ],
+                  "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-07T04:19:01.123Z",
+                  "startTime": "2026-12-07T04:55:18.101Z",
                   "attachments": []
                 }
               ],
@@ -416,7 +459,7 @@
           ],
           "id": "c31ff144dc4fee3acd0a-0d87be2f869e22bdb0a6",
           "file": "app.spec.ts",
-          "line": 271,
+          "line": 288,
           "column": 1
         },
         {
@@ -434,12 +477,12 @@
                 {
                   "workerIndex": 0,
                   "status": "passed",
-                  "duration": 77,
+                  "duration": 83,
                   "errors": [],
                   "stdout": [],
                   "stderr": [],
                   "retry": 0,
-                  "startTime": "2026-12-07T04:19:07.429Z",
+                  "startTime": "2026-12-07T04:55:19.299Z",
                   "attachments": []
                 }
               ],
@@ -448,7 +491,7 @@
           ],
           "id": "c31ff144dc4fee3acd0a-8eb9dba4c4badc1221c5",
           "file": "app.spec.ts",
-          "line": 287,
+          "line": 304,
           "column": 1
         }
       ]
@@ -456,9 +499,9 @@
   ],
   "errors": [],
   "stats": {
-    "startTime": "2026-12-07T04:18:41.329Z",
-    "duration": 26316.881,
-    "expected": 10,
+    "startTime": "2026-12-07T04:54:47.576Z",
+    "duration": 31961.992000000002,
+    "expected": 11,
     "skipped": 1,
     "unexpected": 0,
     "flaky": 0

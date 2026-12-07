@@ -16,6 +16,7 @@ import (
 	"github.com/twmb/franz-go/pkg/kgo"
 
 	fx "kafkalet/e2e/fixtures"
+	"kafkalet/internal/broker"
 	"kafkalet/internal/profile"
 )
 
@@ -140,23 +141,51 @@ func TestE2E_Cluster_BrokerDown(t *testing.T) {
 	// Health view: first answer comes from the 15s cache.
 	stale, _ := ta.GetClusterStats(c.profileID, c.brokerID)
 	t.Logf("stats immediately (cached): %+v", stale)
-	ta.metaCache.InvalidateBroker(c.brokerID) // equivalent to the 15s TTL expiring
-	stats, err := ta.GetClusterStats(c.profileID, c.brokerID)
-	if err != nil {
-		t.Fatalf("GetClusterStats with one broker down: %v", err)
+	// The stopped broker leaves the metadata only once the controller fences it
+	// (broker.session.timeout.ms = 9s), so poll; the 15s cache is bypassed each time.
+	var stats broker.ClusterStats
+	fenceStart := time.Now()
+	for {
+		ta.metaCache.InvalidateBroker(c.brokerID) // equivalent to the 15s TTL expiring
+		stats, err = ta.GetClusterStats(c.profileID, c.brokerID)
+		if err != nil {
+			t.Fatalf("GetClusterStats with one broker down: %v", err)
+		}
+		if stats.BrokerCount == 2 || time.Since(fenceStart) > 20*time.Second {
+			break
+		}
+		time.Sleep(500 * time.Millisecond)
 	}
+	t.Logf("broker count %d after %s", stats.BrokerCount, time.Since(fenceStart).Round(100*time.Millisecond))
 	urpCLI := countPartitionLines(kafkaCLI(t, fx.ContainerKafka1, "kafka-topics.sh", "--describe", "--under-replicated-partitions", "--exclude-internal"))
 	offCLI := countPartitionLines(kafkaCLI(t, fx.ContainerKafka1, "kafka-topics.sh", "--describe", "--unavailable-partitions", "--exclude-internal"))
 	t.Logf("stats with broker 3 down: %+v; CLI under-replicated=%d unavailable=%d", stats, urpCLI, offCLI)
 	if stats.BrokerCount != 2 {
 		t.Errorf("broker count = %d, want 2", stats.BrokerCount)
 	}
-	// The CLI counts offline partitions as under-replicated too; the app counts them only as offline.
-	if stats.UnderReplicatedPartitions+stats.OfflinePartitions != urpCLI {
-		t.Errorf("app URP+offline = %d, CLI under-replicated = %d", stats.UnderReplicatedPartitions+stats.OfflinePartitions, urpCLI)
+	// An offline RF=1 partition keeps its ISR under KRaft, so the CLI lists it as
+	// unavailable but not as under-replicated; the two sets don't overlap here.
+	if stats.UnderReplicatedPartitions != urpCLI {
+		t.Errorf("app URP = %d, CLI under-replicated = %d", stats.UnderReplicatedPartitions, urpCLI)
 	}
 	if stats.OfflinePartitions != offCLI {
 		t.Errorf("app offline = %d, CLI unavailable = %d", stats.OfflinePartitions, offCLI)
+	}
+	if stats.TotalPartitions != stale.TotalPartitions {
+		t.Errorf("total partitions with a broker down = %d, want %d (offline partitions must still be counted)", stats.TotalPartitions, stale.TotalPartitions)
+	}
+	// Topic detail must show the offline partitions too, with leader -1.
+	for _, topic := range []string{fx.TopicBinary, fx.TopicSparse, fx.TopicTimestamps} {
+		md, err := ta.GetTopicMetadata(c.profileID, c.brokerID, topic)
+		if err != nil {
+			t.Errorf("GetTopicMetadata(%s): %v", topic, err)
+			continue
+		}
+		for _, p := range md.Partitions {
+			if p.Leader < 0 {
+				t.Logf("%s/%d offline in topic detail (error %q)", topic, p.Partition, p.Error)
+			}
+		}
 	}
 	info, err := ta.GetClusterInfo(c.profileID, c.brokerID)
 	if err == nil {

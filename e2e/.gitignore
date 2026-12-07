@@ -6,3 +6,5 @@ results/*.prof
 ui/node_modules/
 ui/test-results/
 ui/playwright-report/
+# Lockfile records the private npm registry it was resolved from; package.json pins exact versions.
+ui/package-lock.json

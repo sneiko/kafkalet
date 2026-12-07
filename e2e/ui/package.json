@@ -1,0 +1,12 @@
+{
+  "name": "kafkalet-e2e-ui",
+  "private": true,
+  "type": "module",
+  "description": "Playwright UI e2e against the `wails dev` dev-server URL. Pinned to 1.48.2 so it uses the locally cached chromium-1140.",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.48.2"
+  }
+}

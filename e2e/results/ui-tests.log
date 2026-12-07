@@ -1,0 +1,25 @@
+
+Running 11 tests using 1 worker
+
+PAGEERROR Cannot read properties of null (reading 'nodes')
+  ✓  1 app.spec.ts:94:1 › add profile + broker (plain) (641ms)
+UI error for unreachable broker: Error: broker unreachable: unable to dial: dial tcp 127.0.0.1:1: connect: connection refused
+  ✓  2 app.spec.ts:107:1 › add broker with wrong address shows an error and is not saved silently (162ms)
+  ✓  3 app.spec.ts:118:1 › second profile with SCRAM broker, switch profiles (785ms)
+  ✓  4 app.spec.ts:144:1 › browse and filter topics (list matches broker) (1.1s)
+  ✓  5 app.spec.ts:159:1 › create topic → broker has it with the requested partitions (1.2s)
+Processed a total of 1 messages
+CLI consumed: h1:v1|k-ui-1|{"from":"ui","n":1,"txt":"日本語"}
+  ✓  6 app.spec.ts:196:1 › produce → exact message on the broker (2.8s)
+export menu items: [ 'Export as JSON', 'Export as CSV' ]
+  ✓  7 app.spec.ts:219:1 › observe (from beginning) creates no group and no commits; filter works (10.8s)
+  -  8 app.spec.ts:249:1 › export writes a file (native save dialog)
+  ✓  9 app.spec.ts:256:1 › consumer group lag matches the CLI (1.3s)
+FINDING: deleted topic still listed 5s after Delete
+  ✓  10 app.spec.ts:271:1 › delete topic → gone on the broker (6.3s)
+  ✓  11 app.spec.ts:287:1 › cluster stats bar renders (77ms)
+
+  Slow test file: app.spec.ts (25.1s)
+  Consider splitting slow test files to speed up parallel execution
+  1 skipped
+  10 passed (26.3s)

@@ -7,9 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strings"
-	"syscall"
 )
 
 // ConvertTruststoreToPEM converts a JKS or PKCS12 truststore to PEM format.
@@ -196,15 +194,4 @@ func LoadTruststorePEM(pemPath string) (*x509.CertPool, error) {
 	}
 
 	return pool, nil
-}
-
-// hideConsoleWindow hides the console window for Windows processes only.
-func hideConsoleWindow(cmd *exec.Cmd) *exec.Cmd {
-	if runtime.GOOS == "windows" {
-		if cmd.SysProcAttr == nil {
-			cmd.SysProcAttr = &syscall.SysProcAttr{}
-		}
-		cmd.SysProcAttr.HideWindow = true
-	}
-	return cmd
 }

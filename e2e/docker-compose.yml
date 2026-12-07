@@ -1,0 +1,142 @@
+# kafkalet e2e test clusters. LOCAL ONLY — every listener is bound to localhost.
+#
+#   docker compose -p kafkalet-e2e -f e2e/docker-compose.yml --profile plain up -d --wait
+#
+# Profiles
+#   plain : 3-broker KRaft cluster (PLAINTEXT) + Confluent Schema Registry
+#           brokers  localhost:19092, localhost:19093, localhost:19094
+#           registry http://localhost:18081
+#   scram : 1 broker, SASL_PLAINTEXT / SCRAM-SHA-512, StandardAuthorizer ACLs
+#           localhost:29092   users admin/admin-secret (super), reader/reader-secret
+#   tls   : 1 broker, SSL (server auth only) + mTLS (client cert required)
+#           SSL localhost:39092   mTLS localhost:39093   (run e2e/certs/gen-certs.sh first)
+#
+# Each broker also has an INTERNAL PLAINTEXT listener on :29092 inside the docker
+# network; the test suite uses it with `docker exec ... kafka-*.sh` as the ground
+# truth to compare the app's answers against.
+
+x-kafka-plain-env: &kafka-plain-env
+  KAFKA_PROCESS_ROLES: broker,controller
+  KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka1:29093,2@kafka2:29093,3@kafka3:29093
+  KAFKA_LISTENERS: INTERNAL://:29092,EXTERNAL://:9092,CONTROLLER://:29093
+  KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT
+  KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+  KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+  CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+  KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: "3"
+  KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "3"
+  KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: "2"
+  KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: "0"
+  KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+  KAFKA_HEAP_OPTS: -Xmx512m -Xms256m
+
+x-kafka-healthcheck: &kafka-healthcheck
+  test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:29092 >/dev/null 2>&1"]
+  interval: 10s
+  timeout: 30s
+  retries: 18
+  start_period: 15s
+
+services:
+  # ── plain ────────────────────────────────────────────────────────────────
+  kafka1:
+    image: apache/kafka:3.9.1
+    profiles: ["plain"]
+    container_name: kafkalet-e2e-kafka1
+    hostname: kafka1
+    ports: ["127.0.0.1:19092:9092"]
+    environment:
+      <<: *kafka-plain-env
+      KAFKA_NODE_ID: "1"
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka1:29092,EXTERNAL://localhost:19092
+    healthcheck: *kafka-healthcheck
+
+  kafka2:
+    image: apache/kafka:3.9.1
+    profiles: ["plain"]
+    container_name: kafkalet-e2e-kafka2
+    hostname: kafka2
+    ports: ["127.0.0.1:19093:9092"]
+    environment:
+      <<: *kafka-plain-env
+      KAFKA_NODE_ID: "2"
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka2:29092,EXTERNAL://localhost:19093
+    healthcheck: *kafka-healthcheck
+
+  kafka3:
+    image: apache/kafka:3.9.1
+    profiles: ["plain"]
+    container_name: kafkalet-e2e-kafka3
+    hostname: kafka3
+    ports: ["127.0.0.1:19094:9092"]
+    environment:
+      <<: *kafka-plain-env
+      KAFKA_NODE_ID: "3"
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka3:29092,EXTERNAL://localhost:19094
+    healthcheck: *kafka-healthcheck
+
+  schema-registry:
+    image: confluentinc/cp-schema-registry:7.7.1
+    profiles: ["plain"]
+    container_name: kafkalet-e2e-schema-registry
+    hostname: schema-registry
+    depends_on:
+      kafka1: { condition: service_healthy }
+      kafka2: { condition: service_healthy }
+      kafka3: { condition: service_healthy }
+    ports: ["127.0.0.1:18081:8081"]
+    environment:
+      SCHEMA_REGISTRY_HOST_NAME: schema-registry
+      SCHEMA_REGISTRY_LISTENERS: http://0.0.0.0:8081
+      SCHEMA_REGISTRY_KAFKASTORE_BOOTSTRAP_SERVERS: PLAINTEXT://kafka1:29092,PLAINTEXT://kafka2:29092,PLAINTEXT://kafka3:29092
+      SCHEMA_REGISTRY_HEAP_OPTS: -Xmx256m -Xms128m
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8081/subjects >/dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+  # ── scram ────────────────────────────────────────────────────────────────
+  kafka-scram:
+    image: apache/kafka:3.9.1
+    profiles: ["scram"]
+    container_name: kafkalet-e2e-kafka-scram
+    hostname: kafka-scram
+    ports: ["127.0.0.1:29092:9092"]
+    environment:
+      KAFKA_HEAP_OPTS: -Xmx512m -Xms256m
+    volumes:
+      - ./config/scram/server.properties:/etc/kafkalet-e2e/server.properties:ro
+    entrypoint: ["/bin/bash", "-c"]
+    # SCRAM users are bootstrapped into the KRaft metadata log at format time.
+    command:
+      - >-
+        /opt/kafka/bin/kafka-storage.sh format --ignore-formatted
+        -t 5L6g3nShT-eMCtK--X86sw -c /etc/kafkalet-e2e/server.properties
+        --add-scram 'SCRAM-SHA-512=[name=admin,password=admin-secret]'
+        --add-scram 'SCRAM-SHA-512=[name=reader,password=reader-secret]'
+        && exec /opt/kafka/bin/kafka-server-start.sh /etc/kafkalet-e2e/server.properties
+    healthcheck: *kafka-healthcheck
+
+  # ── tls ──────────────────────────────────────────────────────────────────
+  kafka-tls:
+    image: apache/kafka:3.9.1
+    profiles: ["tls"]
+    container_name: kafkalet-e2e-kafka-tls
+    hostname: kafka-tls
+    ports:
+      - "127.0.0.1:39092:9093" # SSL, no client auth
+      - "127.0.0.1:39093:9094" # SSL, client cert required (mTLS)
+    environment:
+      KAFKA_HEAP_OPTS: -Xmx512m -Xms256m
+    volumes:
+      - ./config/tls/server.properties:/etc/kafkalet-e2e/server.properties:ro
+      - ./certs/out:/etc/kafkalet-e2e/certs:ro
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - >-
+        /opt/kafka/bin/kafka-storage.sh format --ignore-formatted
+        -t 2-NrNhMZTcGbCgpozYhlJg -c /etc/kafkalet-e2e/server.properties
+        && exec /opt/kafka/bin/kafka-server-start.sh /etc/kafkalet-e2e/server.properties
+    healthcheck: *kafka-healthcheck

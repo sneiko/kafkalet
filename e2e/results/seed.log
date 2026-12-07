@@ -1,0 +1,15 @@
+2026/12/07 09:12:55 avro: value schema id 1, key schema id 2
+2026/12/07 09:12:57 produced    200 -> e2e.json (2.033s)
+2026/12/07 09:12:57 produced    100 -> e2e.string (15ms)
+2026/12/07 09:12:57 produced     50 -> e2e.binary (28ms)
+2026/12/07 09:12:57 produced    101 -> e2e.avro (33ms)
+2026/12/07 09:12:57 produced      4 -> e2e.compacted (17ms)
+2026/12/07 09:12:57 produced     10 -> e2e.sparse (13ms)
+2026/12/07 09:12:58 produced     24 -> e2e.timestamps (21ms)
+2026/12/07 09:12:58 produced  60000 -> e2e.load (375ms)
+2026/12/07 09:12:58 group e2e.lagging committed with total lag 100
+2026/12/07 09:12:58 seeded plain in 3.149s
+2026/12/07 09:12:58 scram: 20 msgs -> e2e.secure, ACLs for reader
+2026/12/07 09:12:58 seeded scram in 458ms
+2026/12/07 09:12:59 tls: 10 msgs -> e2e.tls
+2026/12/07 09:12:59 seeded tls in 532ms

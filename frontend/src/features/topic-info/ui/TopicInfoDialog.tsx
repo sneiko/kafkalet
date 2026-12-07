@@ -190,7 +190,9 @@ export function TopicInfoDialog({ profileId, brokerId, topic, open, onOpenChange
                   {meta.partitions.map((p) => (
                     <tr key={p.partition} className="border-b border-border/40">
                       <td className="py-1 tabular-nums">{p.partition}</td>
-                      <td className="py-1 tabular-nums">{p.leader}</td>
+                      <td className="py-1 tabular-nums">
+                        {p.leader < 0 ? <span className="text-destructive">offline</span> : p.leader}
+                      </td>
                       <td className="py-1 font-mono text-muted-foreground">{p.replicas.join(', ')}</td>
                       <td className="py-1 font-mono text-muted-foreground">{p.isr.join(', ')}</td>
                     </tr>

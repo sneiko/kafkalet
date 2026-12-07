@@ -2,11 +2,13 @@ package broker
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sort"
 	"strconv"
 
 	"github.com/twmb/franz-go/pkg/kadm"
+	"github.com/twmb/franz-go/pkg/kerr"
 	"github.com/twmb/franz-go/pkg/kgo"
 	"github.com/twmb/franz-go/pkg/kmsg"
 	"kafkalet/internal/profile"
@@ -15,9 +17,16 @@ import (
 // PartitionMetadata describes a single partition's replication state.
 type PartitionMetadata struct {
 	Partition int32   `json:"partition"`
-	Leader    int32   `json:"leader"`
+	Leader    int32   `json:"leader"` // -1 = offline (no leader)
 	Replicas  []int32 `json:"replicas"`
 	ISR       []int32 `json:"isr"`
+	Error     string  `json:"error,omitempty"` // partition-level metadata error, e.g. LEADER_NOT_AVAILABLE
+}
+
+// partitionOffline reports whether a partition currently has no leader.
+// Metadata returns such partitions with LEADER_NOT_AVAILABLE and leader -1.
+func partitionOffline(p kadm.PartitionDetail) bool {
+	return p.Leader < 0 || errors.Is(p.Err, kerr.LeaderNotAvailable)
 }
 
 // TopicMetadata is the full partition layout for a topic.
@@ -200,16 +209,22 @@ func GetTopicMetadata(ctx context.Context, client *kgo.Client, topic string) (To
 	}
 
 	meta := TopicMetadata{Name: topic, Partitions: make([]PartitionMetadata, 0, len(td.Partitions))}
+	// Partitions with an error are kept: LEADER_NOT_AVAILABLE is exactly how
+	// metadata reports an offline partition (leader -1).
 	for _, p := range td.Partitions {
-		if p.Err != nil {
-			continue
-		}
-		meta.Partitions = append(meta.Partitions, PartitionMetadata{
+		pm := PartitionMetadata{
 			Partition: p.Partition,
 			Leader:    p.Leader,
 			Replicas:  p.Replicas,
 			ISR:       p.ISR,
-		})
+		}
+		if partitionOffline(p) {
+			pm.Leader = -1
+		}
+		if p.Err != nil {
+			pm.Error = p.Err.Error()
+		}
+		meta.Partitions = append(meta.Partitions, pm)
 	}
 	sort.Slice(meta.Partitions, func(i, j int) bool {
 		return meta.Partitions[i].Partition < meta.Partitions[j].Partition
@@ -396,14 +411,14 @@ func GetClusterStats(ctx context.Context, client *kgo.Client) (ClusterStats, err
 			continue
 		}
 		stats.TopicCount++
+		// Partitions with an error are counted, not skipped: an offline
+		// partition comes back as LEADER_NOT_AVAILABLE with leader -1.
 		for _, p := range td.Partitions {
-			if p.Err != nil {
-				continue
-			}
 			stats.TotalPartitions++
-			if p.Leader == -1 {
+			switch {
+			case partitionOffline(p):
 				stats.OfflinePartitions++
-			} else if len(p.ISR) < len(p.Replicas) {
+			case len(p.ISR) < len(p.Replicas) || errors.Is(p.Err, kerr.ReplicaNotAvailable):
 				stats.UnderReplicatedPartitions++
 			}
 		}

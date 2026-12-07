@@ -1,0 +1,7 @@
+sandbox HOME: /Users/navneetlalgupta/my-workspace/kafkalet/e2e/results/tmp/home.H60Tn6 (keychain: real)
+=== RUN   TestE2E_Export_StreamDumpAndSaveTextFile
+    zz_e2e_export_test.go:29: 34 of 100 messages have a null key; in the payload they are indistinguishable from an empty-string key
+--- PASS: TestE2E_Export_StreamDumpAndSaveTextFile (0.56s)
+PASS
+ok  	kafkalet	1.582s
+sandbox kept for inspection: /Users/navneetlalgupta/my-workspace/kafkalet/e2e/results/tmp/home.H60Tn6

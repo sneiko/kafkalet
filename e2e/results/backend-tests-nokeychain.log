@@ -1,0 +1,17 @@
+sandbox HOME: /Users/navneetlalgupta/my-workspace/kafkalet/e2e/results/tmp/home.awVhTC (keychain: none)
+=== RUN   TestE2E_Credentials_NoPlaintextSecrets
+2026/12/07 09:34:58 WARN OS keychain unavailable, using file-based secret store
+    zz_e2e_credentials_test.go:94: config dir /Users/navneetlalgupta/my-workspace/kafkalet/e2e/results/tmp/home.awVhTC/Library/Application Support/kafkalet contents: [profiles.json(-rw-------) secrets.enc(-rw-------)]
+    zz_e2e_credentials_test.go:96: PLAINTEXT SECRET in profiles.json: [truststore-password sr-truststore-password]
+    zz_e2e_credentials_test.go:126: ExportSettings(includeSecrets=false) contains the truststore-password in plaintext
+    zz_e2e_credentials_test.go:126: ExportSettings(includeSecrets=false) contains the sr-truststore-password in plaintext
+    zz_e2e_credentials_test.go:146: ExportSettings(true) contains (expected, plaintext by design): [sr-password sr-truststore-password sasl-password truststore-password]; file mode 0600
+--- FAIL: TestE2E_Credentials_NoPlaintextSecrets (6.30s)
+=== RUN   TestE2E_SecretFileStore
+    zz_e2e_credentials_test.go:211: secrets.enc mode -rw-------, 699 bytes
+    zz_e2e_credentials_test.go:227: secrets.enc decrypted by an unrelated process using only world-readable machine data (4 entries recovered, incl. the SASL password of broker 6f658d1e-3606-4a4b-bd5f-9d19c86bc060)
+--- FAIL: TestE2E_SecretFileStore (0.00s)
+FAIL
+FAIL	kafkalet	6.611s
+FAIL
+sandbox kept for inspection: /Users/navneetlalgupta/my-workspace/kafkalet/e2e/results/tmp/home.awVhTC

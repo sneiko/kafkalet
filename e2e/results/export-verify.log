@@ -1,0 +1,9 @@
+e2e.avro: 101 messages, CSV 101 rows, JSON ok
+e2e.binary-no-registry: 50 messages, CSV 50 rows, JSON ok
+e2e.binary-with-registry: 50 messages, CSV 50 rows, JSON ok
+e2e.json: 200 messages, CSV 200 rows, JSON ok
+e2e.string: 100 messages, CSV 100 rows, JSON ok
+FINDING e2e.avro: decodedKey (Avro/hex key) is not exported to CSV
+FINDING e2e.binary-with-registry: decodedKey (Avro/hex key) is not exported to CSV
+FINDING e2e.string: values starting with =,+,-,@ are written unescaped (spreadsheet formula injection), e.g. '=HYPERLINK("http://example.invalid","csv'
+RESULT PASS (0 failures)

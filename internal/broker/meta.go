@@ -624,8 +624,19 @@ func AlterTopicConfig(ctx context.Context, client *kgo.Client, topic, key, value
 	if err != nil {
 		return fmt.Errorf("alter topic config: %w", err)
 	}
-	_, alterErr := resp.On(topic, nil)
-	return alterErr
+	// On only errors if the topic is missing from the response; the broker's
+	// verdict (invalid value, unknown key, authorization) is in r.Err.
+	r, err := resp.On(topic, nil)
+	if err != nil {
+		return fmt.Errorf("alter topic config: %w", err)
+	}
+	if r.Err != nil {
+		if r.ErrMessage != "" {
+			return fmt.Errorf("alter topic config %s=%s: %w: %s", key, value, r.Err, r.ErrMessage)
+		}
+		return fmt.Errorf("alter topic config %s=%s: %w", key, value, r.Err)
+	}
+	return nil
 }
 
 // GroupMemberInfo describes a single member of a consumer group.

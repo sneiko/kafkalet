@@ -1,0 +1,46 @@
+[0;92mWails CLI[0m [0;31mv2.13.0[0m
+
+
+# [1;33m[1;33mBuild Options[0m
+[1;33m[0m[0m
+Platform(s)       [90m[90m | [0m[0mdarwin/arm64                                         
+Compiler          [90m[90m | [0m[0m/opt/homebrew/bin/go                                 
+Skip Bindings     [90m[90m | [0m[0mfalse                                                
+Build Mode        [90m[90m | [0m[0mproduction                                           
+Devtools          [90m[90m | [0m[0mfalse                                                
+Frontend Directory[90m[90m | [0m[0m/Users/navneetlalgupta/my-workspace/kafkalet/frontend
+Obfuscated        [90m[90m | [0m[0mfalse                                                
+Install Scope     [90m[90m | [0m[0mmachine                                              
+Skip Frontend     [90m[90m | [0m[0mfalse                                                
+Compress          [90m[90m | [0m[0mfalse                                                
+Package           [90m[90m | [0m[0mtrue                                                 
+Clean Bin Dir     [90m[90m | [0m[0mtrue                                                 
+LDFlags           [90m[90m | [0m[0m                                                     
+Tags              [90m[90m | [0m[0m[]                                                   
+Race Detector     [90m[90m | [0m[0mfalse                                                
+
+
+# [1;33m[1;33mBuilding target: darwin/arm64[0m
+[1;33m[0m[0m
+  [90m[90m•[0m[0m [39m[39mGenerating bindings: [0m[0mDone.
+  [90m[90m•[0m[0m [39m[39mInstalling frontend dependencies: [0m[0m    
+    npm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.
+    npm warn deprecated @humanwhocodes/config-array@0.13.0: Use @eslint/config-array instead
+    npm warn deprecated rimraf@3.0.2: Rimraf versions prior to v4 are no longer supported
+    npm warn deprecated glob@7.2.3: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+    npm warn deprecated @humanwhocodes/object-schema@2.0.3: Use @eslint/object-schema instead
+    npm warn deprecated eslint@8.57.1: This version is no longer supported. Please see https://eslint.org/version-support for other options.
+    npm error code ECONNRESET
+    npm error network aborted
+    npm error network This is a problem related to network connectivity.
+    npm error network In most cases you are behind a proxy or have bad network settings.
+    npm error network
+    npm error network If you are behind a proxy, please make sure that the
+    npm error network 'proxy' config is set properly.  See: 'npm help config'
+    npm error A complete log of this run can be found in: /Users/navneetlalgupta/.npm/_logs/2026-12-07T03_31_33_463Z-debug-0.log
+    
+[30;101m[30;101m  ERROR  [0m[0m [91m[91mexit status 1[0m[0m
+
+[30;101m[30;101m  ERROR  [0m[0m [91m[91mexit status 1[0m[0m
+[31;107m[31;107m ♥  [0m[0m [92m[92mIf Wails is useful to you or your company, please consider sponsoring the project:[0m[0m
+https://github.com/sponsors/leaanthony

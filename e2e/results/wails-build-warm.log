@@ -1,0 +1,34 @@
+[0;92mWails CLI[0m [0;31mv2.13.0[0m
+
+
+# [1;33m[1;33mBuild Options[0m
+[1;33m[0m[0m
+Platform(s)       [90m[90m | [0m[0mdarwin/arm64                                         
+Compiler          [90m[90m | [0m[0m/opt/homebrew/bin/go                                 
+Skip Bindings     [90m[90m | [0m[0mfalse                                                
+Build Mode        [90m[90m | [0m[0mproduction                                           
+Devtools          [90m[90m | [0m[0mfalse                                                
+Frontend Directory[90m[90m | [0m[0m/Users/navneetlalgupta/my-workspace/kafkalet/frontend
+Obfuscated        [90m[90m | [0m[0mfalse                                                
+Install Scope     [90m[90m | [0m[0mmachine                                              
+Skip Frontend     [90m[90m | [0m[0mfalse                                                
+Compress          [90m[90m | [0m[0mfalse                                                
+Package           [90m[90m | [0m[0mtrue                                                 
+Clean Bin Dir     [90m[90m | [0m[0mtrue                                                 
+LDFlags           [90m[90m | [0m[0m                                                     
+Tags              [90m[90m | [0m[0m[]                                                   
+Race Detector     [90m[90m | [0m[0mfalse                                                
+
+
+# [1;33m[1;33mBuilding target: darwin/arm64[0m
+[1;33m[0m[0m
+  [90m[90m•[0m[0m [39m[39mGenerating bindings: [0m[0mDone.
+  [90m[90m•[0m[0m [39m[39mInstalling frontend dependencies: [0m[0mDone.
+  [90m[90m•[0m[0m [39m[39mCompiling frontend: [0m[0mDone.
+  [90m[90m•[0m[0m [39m[39mCompiling application: [0m[0mDone.
+  [90m[90m•[0m[0m [39m[39mPackaging application: [0m[0mDone.
+  [90m[90m•[0m[0m [39m[39mSelf-signing application: [0m[0mDone.
+Built '/Users/navneetlalgupta/my-workspace/kafkalet/build/bin/kafkalet.app/Contents/MacOS/kafkalet' in 6.759s.
+
+[31;107m[31;107m ♥  [0m[0m [92m[92mIf Wails is useful to you or your company, please consider sponsoring the project:[0m[0m
+https://github.com/sponsors/leaanthony

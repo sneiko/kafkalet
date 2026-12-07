@@ -1,0 +1,11 @@
+	kafkalet		coverage: 0.0% of statements
+	kafkalet/internal/apperr		coverage: 0.0% of statements
+	kafkalet/internal/broker		coverage: 0.0% of statements
+	kafkalet/internal/config		coverage: 0.0% of statements
+	kafkalet/internal/plugin		coverage: 0.0% of statements
+	kafkalet/internal/profile		coverage: 0.0% of statements
+	kafkalet/internal/schema		coverage: 0.0% of statements
+	kafkalet/internal/search		coverage: 0.0% of statements
+	kafkalet/internal/stream		coverage: 0.0% of statements
+	kafkalet/internal/tlsutil		coverage: 0.0% of statements
+	kafkalet/internal/updater		coverage: 0.0% of statements

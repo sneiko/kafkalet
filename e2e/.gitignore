@@ -1,0 +1,8 @@
+# Generated test material — recreate with e2e/certs/gen-certs.sh
+certs/out/
+# Large / machine-specific run artefacts
+results/tmp/
+results/*.prof
+ui/node_modules/
+ui/test-results/
+ui/playwright-report/

@@ -379,7 +379,7 @@ func seedScram(ctx context.Context) error {
 	}
 	// reader: READ + DESCRIBE on the topic only. No group ACL, no cluster ACL.
 	acl := kadm.NewACLs().
-		Allow("User:" + fx.ScramReaderUser).AllowHosts("*").
+		Allow("User:"+fx.ScramReaderUser).AllowHosts("*").
 		Topics(fx.TopicSecure).
 		Operations(kadm.OpRead, kadm.OpDescribe).
 		ResourcePatternType(kadm.ACLPatternLiteral)

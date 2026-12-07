@@ -90,7 +90,9 @@ var PlainTopics = []TopicSpec{
 	{Name: TopicLoad, Partitions: 12, RF: 3},
 	{Name: TopicCompacted, Partitions: 1, RF: 3, Configs: map[string]*string{"cleanup.policy": strp("compact")}},
 	{Name: TopicSparse, Partitions: 4, RF: 1},
-	{Name: TopicTimestamps, Partitions: 1, RF: 3},
+	// Its records carry 2026-01-01 CreateTimes: without infinite retention the
+	// broker deletes them immediately (log start offset jumps to the end).
+	{Name: TopicTimestamps, Partitions: 1, RF: 3, Configs: map[string]*string{"retention.ms": strp("-1")}},
 }
 
 // Header is a record header used by the fixtures.

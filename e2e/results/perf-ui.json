@@ -1,0 +1,65 @@
+{
+  "idle": {
+    "goRssMB": 65,
+    "js": {
+      "used": 15,
+      "total": 31,
+      "nodes": 630
+    }
+  },
+  "topics": {
+    "listMs": 406,
+    "renderedPerfRows": 520,
+    "filterMs": 40,
+    "refreshMs": 206,
+    "domNodes": 69534
+  },
+  "stream60k": {
+    "shownCount": 10000,
+    "firstRowMs": 3058,
+    "countSettledMs": 3668,
+    "clickLatencyDuringStreamMs": 597,
+    "before": {
+      "goRssMB": 64,
+      "js": {
+        "used": 84,
+        "total": 98,
+        "nodes": 69696
+      }
+    },
+    "after": {
+      "goRssMB": 111,
+      "js": {
+        "used": 64,
+        "total": 98,
+        "nodes": 2551
+      }
+    },
+    "peakGoRssMB": 125,
+    "jank": {
+      "frames": 377,
+      "maxFrameGapMs": 33,
+      "framesOver50ms": 0,
+      "longTasks": 0,
+      "longestTaskMs": 0
+    },
+    "scrollJank": {
+      "frames": 75,
+      "maxFrameGapMs": 17,
+      "framesOver50ms": 0,
+      "longTasks": 0,
+      "longestTaskMs": 0,
+      "wheelEvents": 40,
+      "ms": 1242
+    }
+  },
+  "brokerKill": {
+    "killedAtMs": 10067,
+    "restartedAtMs": 30039,
+    "brokerLogEnd": 8000,
+    "uiFinalCount": 8000,
+    "maxUiStallMs": 8124,
+    "toastsShown": [],
+    "producer": "8000 records sent, 199.910040 records/sec (0.04 MB/sec), 2361.29 ms avg latency, 20759.00 ms max latency, 5 ms 50th, 14134 ms 95th, 18739 ms 99th, 20725 ms 99.9th."
+  }
+}

@@ -1,0 +1,10 @@
+sandbox HOME: /Users/navneetlalgupta/my-workspace/kafkalet/e2e/results/tmp/home.XSfeTk (keychain: real)
+=== RUN   TestE2E_Perf_ListManyTopics
+    zz_e2e_perf_test.go:69: PERF list-topics n=529 uncached median=15.587083ms min=9.805334ms max=25.172625ms cached=541ns; cluster-stats 8.684292ms ({BrokerCount:3 TopicCount:529 TotalPartitions:552 UnderReplicatedPartitions:0 OfflinePartitions:0})
+--- PASS: TestE2E_Perf_ListManyTopics (0.13s)
+=== RUN   TestE2E_Perf_Stream60k
+    zz_e2e_perf_test.go:132: PERF stream-60k received=60000 first-msg=48ms all=118ms rate=510288 msg/s json=20.0 MB; RSS base=21 peak=63 MB; heap base=1 peak=35 MB
+--- PASS: TestE2E_Perf_Stream60k (0.14s)
+PASS
+ok  	kafkalet	1.209s
+sandbox kept for inspection: /Users/navneetlalgupta/my-workspace/kafkalet/e2e/results/tmp/home.XSfeTk

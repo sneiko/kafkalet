@@ -1,0 +1,106 @@
+{
+  "no-profile": {
+    "runs": [
+      {
+        "window_ms": 1488,
+        "app_rss_mb": 81.7,
+        "app_footprint_mb": 31.0,
+        "webkit_rss_mb": 59.0,
+        "webkit_footprint_mb": 82.7,
+        "webkit_procs": 3
+      },
+      {
+        "window_ms": 394,
+        "app_rss_mb": 84.0,
+        "app_footprint_mb": 31.0,
+        "webkit_rss_mb": 38.4,
+        "webkit_footprint_mb": 78.1,
+        "webkit_procs": 3
+      },
+      {
+        "window_ms": 1338,
+        "app_rss_mb": 85.9,
+        "app_footprint_mb": 31.0,
+        "webkit_rss_mb": 41.2,
+        "webkit_footprint_mb": 76.0,
+        "webkit_procs": 3
+      },
+      {
+        "window_ms": 285,
+        "app_rss_mb": 75.8,
+        "app_footprint_mb": 30.0,
+        "webkit_rss_mb": 26.3,
+        "webkit_footprint_mb": 55.0,
+        "webkit_procs": 3
+      },
+      {
+        "window_ms": 436,
+        "app_rss_mb": 75.8,
+        "app_footprint_mb": 31.0,
+        "webkit_rss_mb": 42.6,
+        "webkit_footprint_mb": 81.9,
+        "webkit_procs": 3
+      }
+    ],
+    "median": {
+      "window_ms": 436,
+      "app_rss_mb": 81.7,
+      "app_footprint_mb": 31.0,
+      "webkit_rss_mb": 41.2,
+      "webkit_footprint_mb": 78.1,
+      "webkit_procs": 3
+    }
+  },
+  "one-broker": {
+    "runs": [
+      {
+        "window_ms": 384,
+        "app_rss_mb": 83.6,
+        "app_footprint_mb": 32.0,
+        "webkit_rss_mb": 37.0,
+        "webkit_footprint_mb": 68.1,
+        "webkit_procs": 3
+      },
+      {
+        "window_ms": 303,
+        "app_rss_mb": 82.2,
+        "app_footprint_mb": 32.0,
+        "webkit_rss_mb": 44.9,
+        "webkit_footprint_mb": 79.2,
+        "webkit_procs": 3
+      },
+      {
+        "window_ms": 2293,
+        "app_rss_mb": 87.3,
+        "app_footprint_mb": 31.0,
+        "webkit_rss_mb": 43.0,
+        "webkit_footprint_mb": 76.7,
+        "webkit_procs": 3
+      },
+      {
+        "window_ms": 314,
+        "app_rss_mb": 97.5,
+        "app_footprint_mb": 32.0,
+        "webkit_rss_mb": 71.1,
+        "webkit_footprint_mb": 82.0,
+        "webkit_procs": 3
+      },
+      {
+        "window_ms": null,
+        "app_rss_mb": 81.6,
+        "app_footprint_mb": 30.0,
+        "webkit_rss_mb": 29.1,
+        "webkit_footprint_mb": 60.1,
+        "webkit_procs": 3
+      }
+    ],
+    "median": {
+      "window_ms": 349.0,
+      "app_rss_mb": 83.6,
+      "app_footprint_mb": 32.0,
+      "webkit_rss_mb": 43.0,
+      "webkit_footprint_mb": 76.7,
+      "webkit_procs": 3
+    }
+  }
+}
